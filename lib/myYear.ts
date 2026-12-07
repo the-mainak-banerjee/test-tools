@@ -5,7 +5,7 @@ import type { Answers, FriendResponse } from "./db";
 export type Field = { k: string; label: string; ph?: string; optional?: boolean; max?: number };
 export type Question = {
   k: string;
-  type: "choice" | "multi" | "text" | "fields";
+  type: "choice" | "multi" | "text" | "fields" | "slider";
   q: string;
   sub?: string;
   opts?: string[];
@@ -16,6 +16,7 @@ export type Question = {
   sameAs?: { key: string; label: string }; // "Same as my favourite post" shortcut
   other?: string; // choice only: adds an "Other" option with a text box (this is its placeholder)
   react?: (a: Answers) => string | null; // a short line shown after they answer
+  lo?: string; hi?: string; // slider only: labels for 0 and 100
 };
 
 export const TOOL = {
@@ -23,6 +24,9 @@ export const TOOL = {
   name: "My Year on LinkedIn",
   short: "Look back at your 2026 on LinkedIn, then find out if your audience saw the same year.",
   minutes: 3,
+  // DUMMY link printed on every card so people can take the test themselves.
+  // TODO: change to the real public URL before launch.
+  cardUrl: "tsiproject.com/my-year",
 };
 
 // TODO: replace with the live LinkedIn Marathon page URL.
@@ -164,16 +168,16 @@ export function friendQ(name: string): Question[] {
 // ---------- personas ----------
 export type Persona = { id: string; name: string; line: string };
 export const PERSONAS: Record<string, Persona> = {
-  starter: { id: "starter", name: "The One About to Begin", line: "You've spent the year watching, learning and saving posts. 2027 is the year your audience finally hears from you." },
-  connector: { id: "connector", name: "The Connector", line: "Your posts are a door, not a stage. People don't just read you, they reach out." },
-  quiet: { id: "quiet", name: "The Quiet Expert", line: "You post rarely, and people remember it when you do. Imagine what a steady rhythm would do." },
-  storyteller: { id: "storyteller", name: "The Storyteller", line: "People stop scrolling for you because you make them feel something first and learn something second." },
-  teacher: { id: "teacher", name: "The Teacher", line: "Your posts get saved, not just liked. People come to you to get better at something." },
-  contrarian: { id: "contrarian", name: "The Contrarian", line: "You say what others only think. Not everyone agrees, and that's exactly why they remember you." },
-  builder: { id: "builder", name: "The Builder in Public", line: "You show the work, not just the win. People follow you to see what happens next." },
-  stopper: { id: "stopper", name: "The Scroll Stopper", line: "You make a serious feed feel human. People share you because you make them smile." },
-  original: { id: "original", name: "The Original", line: "Your audience comes for something nobody else on their feed offers. That's the hardest thing to copy." },
-  openbook: { id: "openbook", name: "The Open Book", line: "You post what others hide. That honesty is why people trust you." },
+  starter: { id: "starter", name: "The One About to Begin", line: "I spent the year watching, learning and saving posts. 2027 is the year my audience finally hears from me." },
+  connector: { id: "connector", name: "The Connector", line: "My posts are a door, not a stage. People don't just read me, they reach out." },
+  quiet: { id: "quiet", name: "The Quiet Expert", line: "I post rarely, and people remember it when I do. Imagine what a steady rhythm will do." },
+  storyteller: { id: "storyteller", name: "The Storyteller", line: "People stop scrolling for me because I make them feel something first and learn something second." },
+  teacher: { id: "teacher", name: "The Teacher", line: "My posts get saved, not just liked. People come to me to get better at something." },
+  contrarian: { id: "contrarian", name: "The Contrarian", line: "I say what others only think. Not everyone agrees, and that's exactly why they remember me." },
+  builder: { id: "builder", name: "The Builder in Public", line: "I show the work, not just the win. People follow me to see what happens next." },
+  stopper: { id: "stopper", name: "The Scroll Stopper", line: "I make a serious feed feel human. People share my posts because they make them smile." },
+  original: { id: "original", name: "The Original", line: "My audience comes for something nobody else on their feed offers. That's the hardest thing to copy." },
+  openbook: { id: "openbook", name: "The Open Book", line: "I post what others hide. That honesty is why people trust me." },
 };
 const LOVE_PERSONA: Record<string, string> = {
   [LOVE[0]]: "storyteller", [LOVE[1]]: "teacher", [LOVE[2]]: "contrarian",
@@ -209,17 +213,17 @@ export function movesFor(a: Answers): { title: string; body: string }[] {
   const rel = s(a, "relationships");
   const known = s(a, "knownFor");
 
-  if (known) out.push({ title: "Say it until they repeat it", body: `You want to be known for "${known}". Put it in your headline, your About section and in one of every three posts until people say it back to you.` });
+  if (known) out.push({ title: "I'll say it until people repeat it", body: `You want to be known for "${known}". Put it in your headline, your About section and in one of every three posts until people say it back to you.` });
 
-  if (!samePost(a) && s(a, "best")) out.push({ title: "Make your favourite your format", body: `Your audience rewarded "${s(a, "best")}". Your heart picked "${s(a, "fav")}". Find where the two overlap and turn it into a series.` });
-  else if (posting === POSTING[0] || posting === POSTING[1]) out.push({ title: "Own one day of the week", body: "One post on the same day every week beats bursts of five. Pick the day today and protect it like a meeting." });
-  else out.push({ title: "Keep the rhythm, go deeper", body: "You already show up. Take your best-performing idea and turn it into a three-part series people wait for." });
+  if (!samePost(a) && s(a, "best")) out.push({ title: "I'll turn my favourite into my format", body: `Your audience rewarded "${s(a, "best")}". Your heart picked "${s(a, "fav")}". Find where the two overlap and turn it into a series.` });
+  else if (posting === POSTING[0] || posting === POSTING[1]) out.push({ title: "I'll own one day of the week", body: "One post on the same day every week beats bursts of five. Pick the day today and protect it like a meeting." });
+  else out.push({ title: "I'll keep the rhythm and go deeper", body: "You already show up. Take your best-performing idea and turn it into a three-part series people wait for." });
 
-  if (rel === RELATIONSHIPS[0] || rel === RELATIONSHIPS[1]) out.push({ title: "Turn readers into relationships", body: "Send three DMs a week to people who comment on your posts. Relationships, not reach, bring opportunities." });
-  else if (arr(a, "benefits").includes(BENEFITS[6])) out.push({ title: "Make it easy to hire you", body: "Your network is there. Add one line to your headline saying who you help and how, so the opportunity knows where to go." });
-  else out.push({ title: "Ask your network out loud", body: "You've built the relationships. Tell them what you want next in 2027. People can't refer you to something they don't know you want." });
+  if (rel === RELATIONSHIPS[0] || rel === RELATIONSHIPS[1]) out.push({ title: "I'll turn readers into relationships", body: "Send three DMs a week to people who comment on your posts. Relationships, not reach, bring opportunities." });
+  else if (arr(a, "benefits").includes(BENEFITS[6])) out.push({ title: "I'll make it easy to hire me", body: "Your network is there. Add one line to your headline saying who you help and how, so the opportunity knows where to go." });
+  else out.push({ title: "I'll ask my network out loud", body: "You've built the relationships. Tell them what you want next in 2027. People can't refer you to something they don't know you want." });
 
-  if (out.length < 3) out.push({ title: "Write your 2027 pledge where you'll see it", body: "Pin it, post it or put it on your wall. A public promise is harder to break." });
+  if (out.length < 3) out.push({ title: "I'll put my 2027 pledge where I see it daily", body: "Pin it, post it or put it on your wall. A public promise is harder to break." });
   return out.slice(0, 3);
 }
 

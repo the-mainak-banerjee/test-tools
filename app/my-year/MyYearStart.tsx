@@ -1,4 +1,5 @@
 "use client";
+import { Proof } from "@/components/Proof";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -64,6 +65,7 @@ export default function MyYearStart() {
         </button>
         {owned && <Link className="btn btn--ghost" href={`/my-year/me/${owned.id}`}>See my result</Link>}
       </div>
+      <Proof kind="my-start" />
       {hasDraft && (
         <button className="linkish" onClick={() => { setDraft(null); setAnswers({}); setIdx(0); setHasDraft(false); setStarted(true); }}>
           Start over instead

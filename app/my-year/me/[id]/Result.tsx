@@ -1,9 +1,11 @@
 "use client";
+import { Proof } from "@/components/Proof";
+import { ChartIcon, Emblem, HeartIcon, JanDec, Link2, Months, QuoteMark, Rarity, Stamp, Weeks, YearBack } from "./Visuals";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toPng } from "html-to-image";
 import type { Answers } from "@/lib/db";
-import { MARATHON, PERSONAS, choiceLabel, firstName, friendQ, movesFor, samePost, type Mirror } from "@/lib/myYear";
+import { MARATHON, PERSONAS, TOOL, choiceLabel, firstName, friendQ, movesFor, samePost, type Mirror } from "@/lib/myYear";
 import { getOwned, getSession, setSession } from "@/lib/local";
 
 type Friend = { who: string; named: boolean; answers: Answers; at: number };
@@ -65,6 +67,17 @@ export default function Result({ id }: { id: string }) {
     return () => clearInterval(t);
   }, [id, load]);
 
+  // Signed in on this browser and this browser owns the run: link the run to that account,
+  // so a signed-in owner never sees their own result locked.
+  const linking = useRef(false);
+  useEffect(() => {
+    if (!raw || !sessionEmail || !token.current || linking.current) return;
+    if (raw.signedUp && raw.email === sessionEmail) return;
+    linking.current = true;
+    fetch(`/api/my-year/${id}/signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token.current, email: sessionEmail, consent: false }) })
+      .then(() => load()).finally(() => { linking.current = false; });
+  }, [raw, sessionEmail, id, load]);
+
   if (state === "loading") return <div className="spinner" aria-label="Loading" />;
   if (state === "missing" || !data) {
     return (
@@ -124,7 +137,12 @@ export default function Result({ id }: { id: string }) {
 type Tone = "" | "blue" | "yellow" | "paper";
 
 function Sig() {
-  return <div className="sig"><img src="/tsi-mark.svg" alt="" />My Year on LinkedIn · The Second Income Project</div>;
+  return (
+    <div className="sig">
+      <img src="/tsi-mark.svg" alt="" />My Year on LinkedIn
+      <span className="sig-url">Take yours → <b>{TOOL.cardUrl}</b></span>
+    </div>
+  );
 }
 
 function PostCard({ tone, extra, locked, onUnlock, file, dlBelow, dlWaiting, onSaved, children }: { tone: Tone; extra?: string; locked?: boolean; onUnlock?: () => void; file: string; dlBelow?: boolean; dlWaiting?: string; onSaved?: () => void; children: React.ReactNode }) {
@@ -173,10 +191,10 @@ function PostCard({ tone, extra, locked, onUnlock, file, dlBelow, dlWaiting, onS
   );
 }
 
-function Placeholder({ kicker, big }: { kicker: string; big: string }) {
+function Placeholder({ kicker, big, v }: { kicker: string; big: string; v?: React.ReactNode }) {
   return (<>
     <p className="kicker">{kicker}</p>
-    <div className="grow"><p className="big">{big}</p><p className="body">Something here you&apos;ll want to see.</p></div>
+    <div className="grow">{v}<p className="big">{big}</p><p className="body">Something worth seeing.</p></div>
   </>);
 }
 
@@ -191,6 +209,7 @@ function YearCards({ data, onUnlock }: { data: Data; onUnlock: () => void }) {
   const rarity = total >= 10
     ? `${Math.max(1, Math.round((100 * sameN) / total))}% of people got this`
     : `One of the first ${total} to look back`;
+  const rarityPct = total >= 10 ? Math.max(1, Math.round((100 * sameN) / total)) : 0;
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   const moves = movesFor(a);
   const f = (k: string) => `my-year-${k}`;
@@ -199,14 +218,16 @@ function YearCards({ data, onUnlock }: { data: Data; onUnlock: () => void }) {
     <Carousel autoplay label="Your year, card by card">
       <PostCard tone="blue" file={f("word")}>
         <p className="kicker">{name}&apos;s 2026 on LinkedIn</p>
-        <div className="grow"><p className="body">In one word, this year was</p><p className="big" style={fit(s(a, "word"), 140, 12)}>{s(a, "word")}</p></div><Sig />
+        <YearBack />
+        <div className="grow"><p className="body">In one word, this year was</p><p className="big" style={fit(s(a, "word"), 140, 12)}>{s(a, "word")}</p></div><Months /><Sig />
       </PostCard>
 
       <PostCard tone="" file={f("rhythm")}>
         <p className="kicker">My rhythm</p>
         <div className="grow">
           <p className="mid">{s(a, "posting") === "I don't post yet" ? "I didn't post yet. But I showed up." : "I kept showing up."}</p>
-          <div className="stat">
+          <Weeks posting={s(a, "posting")} name={s(a, "name")} />
+          <div className="stat v-two">
             <div><small>Posting</small><b>{s(a, "posting")}</b></div>
             <div><small>Real relationships</small><b>{s(a, "relationships")}</b></div>
             <div><small>LinkedIn brought me</small><b>{benefits.length ? benefits.slice(0, 2).join(" · ") + (benefits.length > 2 ? ` +${benefits.length - 2}` : "") : "—"}</b></div>
@@ -219,43 +240,44 @@ function YearCards({ data, onUnlock }: { data: Data; onUnlock: () => void }) {
         <div className="grow">
           <p className="mid">{same ? "My heart and my audience agreed." : "My heart and my audience disagreed."}</p>
           <div className="vs">
-            <div className="hl"><small>I loved</small><p>&ldquo;{s(a, "fav")}&rdquo;</p></div>
-            {!same && <div><small>They loved</small><p>&ldquo;{s(a, "best")}&rdquo;</p></div>}
+            <div className="hl"><small className="v-tag"><HeartIcon />{same && <ChartIcon />}{same ? "I loved it, and so did they" : "I loved"}</small><p>&ldquo;{s(a, "fav")}&rdquo;</p></div>
+            {!same && <div><small className="v-tag"><ChartIcon />They loved</small><p>&ldquo;{s(a, "best")}&rdquo;</p></div>}
           </div>
         </div><Sig />
       </PostCard>
 
       <PostCard tone="yellow" locked={locked} onUnlock={onUnlock} file={f("persona")}>
-        {locked ? <Placeholder kicker="My LinkedIn persona" big="The ??????" /> : (<>
+        {locked ? <Placeholder kicker="My LinkedIn persona" big="The ??????" v={<Emblem id="original" />} /> : (<>
           <p className="kicker">My LinkedIn persona · {rarity}</p>
-          <div className="grow"><p className="body">This year, I was</p><p className="big" style={fit(persona.name, 140, 12)}>{persona.name}</p><p className="body">{persona.line}</p></div><Sig /></>)}
+          <div className="grow"><Emblem id={persona.id} /><p className="body">This year, I was</p><p className="big" style={fit(persona.name, 140, 10)}>{persona.name}</p><p className="body">{persona.line}</p>{rarityPct > 0 && <Rarity pct={rarityPct} />}</div><Sig /></>)}
       </PostCard>
 
       {s(a, "person") && (
         <PostCard tone="" locked={locked} onUnlock={onUnlock} file={f("person")}>
           {locked ? <Placeholder kicker="The person who mattered" big="??????" /> : (<>
             <p className="kicker">The person who mattered</p>
-            <div className="grow"><p className="body">Of everyone LinkedIn brought me this year, one stood out.</p><p className="big" style={fit(s(a, "person"), 140, 12)}>{s(a, "person")}</p>{s(a, "person_why") && <p className="body">&ldquo;{s(a, "person_why")}&rdquo;</p>}</div><Sig /></>)}
+            <div className="grow"><Link2 me={s(a, "name")} them={s(a, "person")} /><p className="body">Of everyone LinkedIn brought me this year, one stood out.</p><p className="big" style={fit(s(a, "person"), 140, 12)}>{s(a, "person")}</p>{s(a, "person_why") && <p className="body">&ldquo;{s(a, "person_why")}&rdquo;</p>}</div><Sig /></>)}
         </PostCard>
       )}
 
       <PostCard tone="blue" locked={locked} onUnlock={onUnlock} file={f("lesson")}>
         {locked ? <Placeholder kicker="The lesson" big="??????" /> : (<>
           <p className="kicker">My biggest lesson</p>
-          <div className="grow"><p className="body">If I could tell January-me one thing:</p><p className="mid">&ldquo;{s(a, "lesson")}&rdquo;</p></div><Sig /></>)}
+          <QuoteMark />
+          <div className="grow"><p className="body">If I could tell January-me one thing:</p><p className="mid">{s(a, "lesson")}</p><JanDec /></div><Sig /></>)}
       </PostCard>
 
       <PostCard tone="yellow" locked={locked} onUnlock={onUnlock} file={f("pledge")}>
-        {locked ? <Placeholder kicker="My 2027 pledge" big="In 2027, I will..." /> : (<>
+        {locked ? <Placeholder kicker="My 2027 pledge" big="In 2027, I will..." v={<Stamp />} /> : (<>
           <p className="kicker">My 2027 pledge</p>
           <div className="grow"><p className="body">In 2027, I will</p><p className="mid">{pledgeText(a)}</p>
-            <p className="body sign"><b>{s(a, "name")}</b><br />Signed {today}</p></div><Sig /></>)}
+            <p className="body sign"><b className="v-signature">{s(a, "name")}</b>Signed {today}</p></div><Stamp /><Sig /></>)}
       </PostCard>
 
       <PostCard tone="paper" locked={locked} onUnlock={onUnlock} file={f("moves")}>
         {locked ? <Placeholder kicker="My 3 moves for 2027" big="1. ??  2. ??  3. ??" /> : (<>
           <p className="kicker">My 3 moves for 2027</p>
-          <div className="grow"><ol className="list">{moves.map((m, i) => <li key={m.title}><small>Move {i + 1}</small>{m.title}</li>)}</ol></div><Sig /></>)}
+          <div className="grow"><ol className="list v-steps">{moves.map((m, i) => <li key={m.title}><span className="n">{i + 1}</span><span><small>Move {i + 1}</small>{m.title}</span></li>)}</ol></div><Sig /></>)}
       </PostCard>
     </Carousel>
   );
@@ -274,6 +296,7 @@ function MirrorSection({ data, link, onUnlock }: { data: Data; link: string; onU
         <div>
           <p className="eyebrow">The Mirror</p>
           <h2 className="h2">What you think vs what they said</h2>
+          {m && <p className="muted" style={{ marginTop: 6 }}>{m.n} {m.n === 1 ? "friend has" : "friends have"} answered. Here&apos;s what they said.</p>}
         </div>
         {m && data.friends.length > 0 && (
           <button className="btn" onClick={() => setOpen(true)}>See every answer ({data.friends.length})</button>
@@ -295,29 +318,31 @@ function MirrorSection({ data, link, onUnlock }: { data: Data; link: string; onU
           </div>
         </div>
       ) : (
-        <div style={{ marginTop: 16 }}><Carousel label="The Mirror">
-          <PostCard tone="" file="my-year-mirror">
-            <p className="kicker">The Mirror · {m.n} {m.n === 1 ? "friend" : "friends"} answered</p>
-            <div className="grow">
-              <p className="mid">{m.loveMatch ? "I read my audience right." : `I thought they came for my ${choiceLabel(a, "love").toLowerCase()}. They said ${m.loveTop.toLowerCase()}.`}</p>
-              <ul className="list">{m.loveTally.slice(0, 3).map((t) => <li key={t.opt}><small>{t.n} of {m.n}</small>{t.opt}</li>)}</ul>
-            </div><Sig />
-          </PostCard>
-          <PostCard tone="blue" file="my-year-known-for">
-            <p className="kicker">Known for</p>
-            <div className="grow">
-              <div className="vs"><div><small>I want to be known for</small><p>&ldquo;{s(a, "knownFor")}&rdquo;</p></div></div>
-              <ul className="list">{m.known.slice(0, 3).map((k, j) => <li key={j}><small>{k.who} said</small>&ldquo;{k.text}&rdquo;</li>)}</ul>
-            </div><Sig />
-          </PostCard>
-          <PostCard tone="yellow" file="my-year-their-words">
-            <p className="kicker">My year, in their words</p>
-            <div className="grow">
-              <p className="body">I said <b>&ldquo;{s(a, "word")}&rdquo;</b>. They said:</p>
-              <p className="mid">{m.words.slice(0, 4).map((w) => w.text).join(" · ")}</p>
-            </div><Sig />
-          </PostCard>
-        </Carousel></div>
+        <div className="bento">
+          <div className="bento-tile bt-big">
+            <p className="kicker-sm">Why they follow you</p>
+            <p className="bt-q">{m.loveMatch ? <>You read them right: <mark>{m.loveTop.toLowerCase()}</mark>.</> : <>You thought {choiceLabel(a, "love").toLowerCase()}. They said <mark>{m.loveTop.toLowerCase()}</mark>.</>}</p>
+            <ul className="mb-tally">
+              {m.loveTally.slice(0, 4).map((t) => (
+                <li key={t.opt}><span>{t.opt}</span><b>{t.n} of {m.n}</b><em className="mb-bar"><i style={{ width: `${(100 * t.n) / m.n}%` }} /></em></li>
+              ))}
+            </ul>
+            <p className="kicker-sm" style={{ marginTop: 28 }}>What you&apos;re known for</p>
+            <p className="bt-q sm">You want: <mark>&ldquo;{s(a, "knownFor")}&rdquo;</mark></p>
+            <ul className="mb-said">
+              {m.known.slice(0, 4).map((k, j) => <li key={j}><small>{k.who}</small>&ldquo;{k.text}&rdquo;</li>)}
+            </ul>
+          </div>
+          <div className="bento-tile bt-word">
+            <p className="kicker-sm">Your year in one word</p>
+            <div className="mb-words"><span className="me">{s(a, "word")} · you</span>{m.words.map((w, j) => <span key={j}>{w.text}</span>)}</div>
+          </div>
+          <div className="bento-tile bt-match">
+            <p className="kicker-sm">Match</p>
+            <p className="bt-pct">{m.match.score}%</p>
+            <p className="bt-sub">is how closely your friends see you the way you see yourself.</p>
+          </div>
+        </div>
       )}
       {open && <AnswersModal friends={data.friends} name={firstName(a)} onClose={() => setOpen(false)} />}
     </section>
@@ -430,22 +455,24 @@ function SummaryCard({ data, variant, colour, locked, onUnlock, onSaved }: { dat
   );
 }
 
+// Three layouts and two colours: enough choice to make it theirs, not so much that they stall.
+const PICK_COLOURS = SUM_COLOURS.filter((c) => c.k === "blue" || c.k === "yellow");
 function SummaryPicker({ data, onUnlock, onSaved }: { data: Data; onUnlock: () => void; onSaved: () => void }) {
   const [vi, setVi] = useState(0);
   const [colour, setColour] = useState<SumColour>("blue");
+  const n = SUM_VARIANTS.length;
   const v = SUM_VARIANTS[vi];
-  const go = (d: number) => setVi((vi + d + SUM_VARIANTS.length) % SUM_VARIANTS.length);
   return (
     <div className="sum-wrap">
       <SummaryCard data={data} variant={v.k} colour={colour} locked={!data.signedUp} onUnlock={onUnlock} onSaved={onSaved} />
       <div className="sum-ctrl">
-        <button className="btn btn--ghost" onClick={() => go(-1)} aria-label="Previous design">←</button>
-        <p><b>{v.label}</b><span>Design {vi + 1} of {SUM_VARIANTS.length}</span></p>
-        <button className="btn btn--ghost" onClick={() => go(1)} aria-label="Next design">→</button>
+        <button className="btn ghost" onClick={() => setVi((vi + n - 1) % n)} aria-label="Previous layout">&larr;</button>
+        <p><b>{v.label}</b><span>Layout {vi + 1} of {n}</span></p>
+        <button className="btn ghost" onClick={() => setVi((vi + 1) % n)} aria-label="Next layout">&rarr;</button>
       </div>
-      <div className="swatches" role="radiogroup" aria-label="Card colour">
-        {SUM_COLOURS.map((c) => (
-          <button key={c.k} role="radio" aria-checked={colour === c.k} className={"swatch" + (colour === c.k ? " sel" : "")} onClick={() => setColour(c.k)}>
+      <div className="swatches">
+        {PICK_COLOURS.map((c) => (
+          <button key={c.k} className={`swatch${colour === c.k ? " sel" : ""}`} onClick={() => setColour(c.k)} aria-pressed={colour === c.k}>
             <i style={{ background: c.swatch }} />{c.label}
           </button>
         ))}
@@ -466,7 +493,7 @@ function PostYourYear({ data, link, onUnlock, onPosted }: { data: Data; link: st
     <section className="post-year" id="post">
       <p className="eyebrow">Post your year</p>
       <h2 className="h2">Your 2026, me vs my audience</h2>
-      <p className="lede" style={{ marginTop: 8 }}>Pick a design and a colour, then post it. Every answer your audience sends updates the score.</p>
+      <p className="lede" style={{ marginTop: 8 }}>Pick a layout, download it and post it. Every answer your audience sends updates the score.</p>
       <div className="post-year-grid">
         <SummaryPicker data={data} onUnlock={onUnlock} onSaved={onPosted} />
         <div className="panel">
@@ -478,11 +505,12 @@ function PostYourYear({ data, link, onUnlock, onPosted }: { data: Data; link: st
                 <b>Waiting for your first friend</b>
                 <p>Your card needs at least one answer to compare with. Once a friend answers, you can download it and copy your post.</p>
                 <a href="#ask">Ask your friends →</a>
+                <Proof kind="my-waiting" style={{ marginTop: 10 }} />
               </div>
             </div>
           )}
           <ol className="steps">
-            <li><b>Pick and download.</b> Use the arrows and colours under the card, then Download image.</li>
+            <li><b>Pick and download.</b> Choose a layout and colour under the card, then Download image.</li>
             <li><b>Copy the post.</b> It already has your link, so your audience can play straight away.</li>
             <li><b>Post it.</b> Add the image and paste the text.</li>
           </ol>
@@ -554,14 +582,23 @@ function Checklist({ answered, posted }: { answered: boolean; posted: boolean })
     { label: "Post it on LinkedIn", done: posted, href: "#post" },
   ];
   const now = steps.findIndex((x) => !x.done);
+  const pct = ((steps.filter((x) => x.done).length - 1) / (steps.length - 1)) * 100 + (now >= 0 ? 100 / (steps.length - 1) / 2 : 0);
   return (
-    <nav className="checklist" aria-label="Your progress">
-      <p className="eyebrow">Your progress</p>
+    <nav className="stepper" aria-label="Your progress">
+      <div className="stp-track" aria-hidden><i style={{ width: `${Math.min(100, pct)}%` }} /></div>
       <ol>
         {steps.map((x, i) => {
-          const inner = <><span className="tick">{x.done ? "✓" : i + 1}</span><span>{x.label}</span></>;
+          const state = x.done ? "done" : i === now ? "now" : "todo";
+          const inner = (
+            <>
+              <span className="stp-dot">{x.done ? "✓" : ""}</span>
+              <span className="stp-n">0{i + 1}</span>
+              <span className="stp-l">{x.label}</span>
+              <span className="stp-s">{state === "done" ? "Done" : state === "now" ? "You are here" : "Next"}</span>
+            </>
+          );
           return (
-            <li key={x.label} className={x.done ? "done" : i === now ? "now" : ""}>
+            <li key={x.label} className={state}>
               {x.href ? <a href={x.href}>{inner}</a> : <a aria-disabled>{inner}</a>}
             </li>
           );
@@ -582,7 +619,10 @@ function FriendPanel({ data, link, onShared, first }: { data: Data; link: string
   return (
     <div className={"next-step" + (first ? "" : " later")} id="ask">
       <div className="ns-head">
-        {first && <p className="eyebrow">Your next step</p>}
+        <div className="ns-faces" aria-hidden>
+          {Array.from({ length: Math.max(3, Math.min(n, 5)) }).map((_, i) => <i key={i} className={i < n ? "on" : ""}>{i < n ? "✓" : "?"}</i>)}
+        </div>
+        <p className="kicker-sm">{n ? `${n} ${n === 1 ? "friend has" : "friends have"} answered` : first ? "Your next step" : "No answers yet"}</p>
         <h3>{first ? "Ask your friends what they think of your LinkedIn" : "Ask more friends what they think of your LinkedIn"}</h3>
       </div>
       <div className="ns-do">
@@ -593,7 +633,6 @@ function FriendPanel({ data, link, onShared, first }: { data: Data; link: string
         <div className="btn-row">
           <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener" onClick={onShared}>WhatsApp</a>
           <a className="btn btn--ghost" href={`https://www.linkedin.com/messaging/compose/?body=${encodeURIComponent(msg)}`} target="_blank" rel="noopener" onClick={onShared}>LinkedIn DM</a>
-          <span className="ns-count">{n} answered</span>
         </div>
       </div>
     </div>
@@ -642,18 +681,21 @@ function MarathonCard({ answers, mirror }: { answers: Answers; mirror: Mirror | 
   const known = mirror?.known[0]?.text;
   return (
     <section className="marathon-card">
+      <a className="mc-thumb" href={MARATHON.url} target="_blank" rel="noopener">
+        <img src="/linkedin-marathon.jpg?v=2" width={2400} height={1200} alt="LinkedIn Marathon poster: January 2027, live online, six Saturday sessions, hosted by Bhawin Patel" />
+      </a>
       <div className="mc-text">
-        <h3>You said that in 2027: <span className="hl-text">{pledge}</span></h3>
-        <p className="muted" style={{ marginTop: 10 }}>
-          The {MARATHON.name} is where that starts: six live Saturdays on positioning, profile, content and network, from {MARATHON.starts}.
+        <p className="kicker-sm">What&apos;s next for 2027</p>
+        <h3>You said: <span className="hl-text">{pledge}</span></h3>
+        <p className="mc-copy">
+          The {MARATHON.name} is where that starts: six live Saturdays from {MARATHON.starts}.
           {known && <> Your friends already see you as <b>&ldquo;{known}&rdquo;</b>. This helps the rest of LinkedIn see it too.</>}
         </p>
-        <p style={{ marginTop: 12, fontWeight: 700 }}>{MARATHON.group}</p>
-        <a className="btn" style={{ marginTop: 16 }} href={MARATHON.url} target="_blank" rel="noopener">See the LinkedIn Marathon →</a>
+        <div className="mc-foot">
+          <a className="btn" href={MARATHON.url} target="_blank" rel="noopener">See the LinkedIn Marathon →</a>
+          <span>{MARATHON.group}</span>
+        </div>
       </div>
-      <a className="mc-poster" href={MARATHON.url} target="_blank" rel="noopener">
-        <img src="/linkedin-marathon.jpg" width={2400} height={1200} alt="LinkedIn Marathon poster: January 2027, live online, six Saturday sessions, hosted by Bhawin Patel" />
-      </a>
     </section>
   );
 }

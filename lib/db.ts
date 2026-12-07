@@ -26,6 +26,9 @@ export type Run = {
   signedUpAt?: number;
   responses: FriendResponse[];
   createdAt: number;
+  // Reputation Test: name on the score card, and whether the public card link is on
+  name?: string;
+  shared?: boolean;
 };
 
 type DB = { runs: Run[] };

@@ -1,4 +1,5 @@
 "use client";
+import { Proof } from "@/components/Proof";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Stepper from "@/components/Stepper";
@@ -45,6 +46,7 @@ export default function Friend({ code }: { code: string }) {
         <h1 className="h1">{name} is looking back at their 2026 on LinkedIn. <span className="accent">What did you see?</span></h1>
         <p className="lede">Seven quick questions about {name}&apos;s year, from your side. Be honest: it helps them more than being kind. You choose at the end whether {name} sees your name.</p>
         <button className="btn" style={{ marginTop: 28 }} onClick={() => setPhase("quiz")}>Start →</button>
+        <Proof kind="my-friend-intro" />
       </section>
     );
   }
@@ -88,14 +90,15 @@ export default function Friend({ code }: { code: string }) {
       <div className="btn-row" style={{ marginTop: 28 }}>
         <Link className="btn" href="/my-year">Look back at my year (3 min) →</Link>
       </div>
+      <Proof kind="my-friend-done" />
       <div className="promo light" style={{ marginTop: 40 }}>
+        <a className="poster wide" href={MARATHON.url} target="_blank" rel="noopener">
+          <img src="/linkedin-marathon.jpg?v=2" width={2400} height={1200} alt="LinkedIn Marathon poster: January 2027, live online, six Saturday sessions, hosted by Bhawin Patel" />
+        </a>
         <p className="eyebrow">Want 2027 to look different?</p>
         <h3>The <span>{MARATHON.name}</span> starts {MARATHON.starts}.</h3>
         <p className="muted" style={{ marginTop: 8 }}>{MARATHON.schedule}.</p>
         <p style={{ marginTop: 6, fontWeight: 700 }}>{MARATHON.group}</p>
-        <a className="poster" href={MARATHON.url} target="_blank" rel="noopener">
-          <img src="/linkedin-marathon.jpg" width={2400} height={1200} alt="LinkedIn Marathon poster: January 2027, live online, six Saturday sessions, hosted by Bhawin Patel" />
-        </a>
         <a className="btn btn--ghost" style={{ marginTop: 16 }} href={MARATHON.url} target="_blank" rel="noopener">See the Marathon</a>
       </div>
     </section>

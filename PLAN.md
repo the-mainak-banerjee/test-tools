@@ -9,7 +9,7 @@ Branding: **The Second Income Project**, *"An initiative by The Second Income Pr
 | Tool | Route | Promotes |
 |---|---|---|
 | My Year on LinkedIn | `/my-year` | **LinkedIn Marathon** (starts 2 Jan 2027, six Saturdays, ₹2,500 till 21 Dec then ₹3,200, 10% off for 2+ together) |
-| The Reputation Test | the artifact for now, ported later | **Personal Branding Cohort** |
+| The Reputation Test | `/reputation` (ported from the artifact) | **Personal Branding Cohort** |
 
 ## The flow (same for every tool)
 
@@ -66,7 +66,7 @@ All persona and slide copy is a **draft for you to edit**, kept in `lib/myYear.t
 - [x] Plan
 - [x] Next.js app with local JSON storage
 - [x] Home page with tool cards
-- [x] My Year on LinkedIn: questions, teaser, friend link, email sign-up + consent, full slides, marathon promo. **Final and locked on 7 Dec 2026** (git tag `my-year-final`). Don't change it without asking.
+- [x] My Year on LinkedIn: questions, teaser, friend link, email sign-up + consent, full slides, marathon promo. Marked final on 7 Dec 2026 (git tag `my-year-final`), then unlocked the same day for the social proof work.
 - [x] Friend flow with show-name choice, thank-you screen
 - [x] The Mirror (opens from the first friend answer)
 - [ ] **Shareable creatives (after the flow is done):** a set of images people post straight to LinkedIn, built to spark curiosity. Ideas to design:
@@ -76,5 +76,17 @@ All persona and slide copy is a **draft for you to edit**, kept in `lib/myYear.t
   - "What my audience actually loves about my posts" reveal card
   - Favourite vs best post: "My heart and my audience disagreed"
   - Every creative carries the tool name, SIP brand and URL, and the post copy is pre-written
-- [ ] Port the Reputation Test onto the same engine (promotes the Personal Branding Cohort)
+- [x] Port the Reputation Test onto the same engine (promotes the Personal Branding Cohort). Lives at `/reputation`; copy and scoring in `lib/reputation.ts`. Waiting for the user's review.
+- [x] **Visuals on the My Year cards (7 Dec 2026):** code-drawn, from each person's answers, in `app/my-year/me/[id]/Visuals.tsx`. A faint 2026 and month dots (word), a 52-week posting grid (rhythm), heart vs chart icons (favourite vs best), persona emblems and a rarity bar, linked initials (person), a big quote mark and Jan→Dec (lesson), a signature and 2027 stamp (pledge), a climbing 3-step path (moves), vote bars, speech bubbles and a word cloud (Mirror).
+- [ ] **Follow-up plan after someone finishes a test (added 7 Dec 2026, to decide):** don't let people drop off after the result. Plan it before building:
+  - Email them their result.
+  - If they haven't joined the LinkedIn Marathon, invite them to the Reputation Tribe community.
+  - Decide the follow-up sequence that brings more people in (what to send, when, and what each step asks them to do).
+- [x] **Social proof under every test button (7 Dec 2026):** "people like you already did this". Numbers come from `lib/social.ts` via `/api/stats`; the line is `components/Proof.tsx`.
+  - Counts ("2,100+ professionals have taken it") only show once a test has 25+ runs.
+  - Averages always show: the real average once 10+ results exist, otherwise a baseline (Reputation score 54, self-score 58, My Year match 61%). **Set the baselines from a real benchmark before launch.**
+  - Placed on: home cards (count only), both landing pages, rater/friend intro and thank-you screens, the public score card, and both result pages while waiting for answers.
+- [x] Personal Branding Cohort card shared by the result page and the rater thank-you screen (`app/reputation/CohortCard.tsx`, generic copy for raters).
+- [ ] **Discuss next (added 7 Dec 2026):** after the live walk-through of My Year in Chrome, talk through what the user saw. Also decide on a **cover photo for the My Year landing page** (what it shows, the style, and whether the Reputation landing gets one too).
+- [ ] **Replace dummy links before launch:** every My Year card prints `tsiproject.com/my-year` (`TOOL.cardUrl` in `lib/myYear.ts`); also MARATHON.url, COHORT.url, the homepage demo counts and the proof baselines.
 - [ ] Hand over to the tech team: real auth, database, email, analytics, link previews

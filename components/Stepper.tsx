@@ -20,6 +20,7 @@ const str = (v: Answers[string] | undefined) => (typeof v === "string" ? v : "")
 function filled(q: Question, a: Answers) {
   if (q.optional) return true;
   if (q.type === "choice" && q.other && str(a[q.k]) === "Other") return !!str(a[`${q.k}_other`]).trim();
+  if (q.type === "slider") return true; // defaults to 50
   if (q.type === "multi") return Array.isArray(a[q.k]) && (a[q.k] as string[]).length > 0;
   if (q.type === "fields") {
     if (q.sameAs && str(a[q.k]) === "__same__") return true;
@@ -37,6 +38,7 @@ export default function Stepper({ questions, answers, onChange, onDone, lastLabe
   function next() {
     if (!filled(q, answers)) { setErr("Answer this one to continue."); return; }
     setErr("");
+    if (q.type === "slider" && !str(answers[q.k])) onChange({ ...answers, [q.k]: "50" });
     if (last) onDone(); else { setIdx(idx + 1); window.scrollTo(0, 0); }
   }
 
@@ -92,6 +94,18 @@ export default function Stepper({ questions, answers, onChange, onDone, lastLabe
             {q.max && <div className="count">{str(answers[q.k]).length} / {q.max}</div>}
           </label>
         )}
+
+        {q.type === "slider" && (() => {
+          const v = Number(str(answers[q.k]) || 50);
+          return (
+            <div className="slider">
+              <div className="slider-val">{v}</div>
+              <input type="range" min={0} max={100} value={v} aria-label={q.q}
+                onChange={(e) => set(q.k, e.target.value)} />
+              <div className="slider-ends"><span>{q.lo}</span><span>{q.hi}</span></div>
+            </div>
+          );
+        })()}
 
         {q.type === "fields" && (
           <>
