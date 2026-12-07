@@ -43,14 +43,15 @@ export function CohortCard({ want, pain = GENERIC_PAIN }: { want?: string; pain?
 // Small version for the rater's thank-you screen: one line, one link, no buttons.
 export function CohortLine() {
   return (
-    <a className="cohort-line" href={COHORT.url} target="_blank" rel="noopener">
-      <img src="/personal-branding-cohort.jpg?v=2" width={2400} height={1200} alt="" />
-      <span>
+    <div className="cohort-line">
+      <img src="/personal-branding-cohort.jpg?v=2" width={2400} height={1200} alt="Personal Branding Cohort: eight weeks to build a personal brand that works while you work. Starts Sat 6 February, 8 Saturdays online, 70 seats by interview." />
+      <div className="cl-body">
         <small>{COHORT.name}</small>
         <b>Your work is good, but <span className="ul-y">only your team knows it</span>?</b>
-        <em>8 live Saturdays to build a reputation people repeat. Starts Sat 6 Feb, 70 seats. <u>See the cohort →</u></em>
-      </span>
-    </a>
+        <p>Profile, positioning, content and the habits to keep it going, built alongside your job, not instead of it.</p>
+        <a className="btn" href={COHORT.url} target="_blank" rel="noopener">See the cohort →</a>
+      </div>
+    </div>
   );
 }
 

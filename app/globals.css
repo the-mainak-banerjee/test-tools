@@ -459,14 +459,13 @@ html { scroll-behavior: smooth; }
 .proof b { color: var(--ink); }
 
 /* Compact cohort promo on the rater thank-you screen */
-.cohort-line { display: block; margin-top: 40px; background: var(--white); border: 1px solid var(--ink); color: var(--ink); text-decoration: none; overflow: hidden; }
-.cohort-line:hover { background: var(--paper-2); }
-.cohort-line img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--ink); }
-.cohort-line > span { display: grid; gap: 8px; padding: 22px 24px 24px; }
-.cohort-line small { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
-.cohort-line b { font-family: var(--display); font-size: clamp(22px, 3vw, 28px); line-height: 1.25; }
-.cohort-line em { font-style: normal; font-size: 16px; line-height: 1.5; color: var(--muted); }
-.cohort-line u { color: var(--accent); font-weight: 700; text-underline-offset: 3px; white-space: nowrap; }
+.cohort-line { display: block; margin-top: 40px; background: var(--paper-2); border: 1px solid var(--rule); color: var(--ink); overflow: hidden; }
+.cohort-line img { display: block; width: 100%; height: auto; border-bottom: 1px solid var(--rule); }
+.cl-body { display: grid; justify-items: start; gap: 8px; padding: 22px 24px 26px; }
+.cl-body small { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+.cl-body b { font-family: var(--display); font-size: clamp(22px, 3vw, 28px); line-height: 1.25; }
+.cl-body p { font-size: 16px; line-height: 1.55; color: var(--muted); max-width: 34em; }
+.cl-body .btn { margin-top: 10px; }
 
 /* ---------- My Year card visuals ---------- */
 .post .v-year { position: absolute; right: 5cqi; top: 9cqi; font-family: var(--display); font-weight: 800; font-size: 26cqi; line-height: 1; letter-spacing: -.05em; opacity: .12; pointer-events: none; }
