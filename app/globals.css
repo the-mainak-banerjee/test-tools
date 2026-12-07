@@ -654,3 +654,11 @@ html { scroll-behavior: smooth; }
 @media (max-width: 900px) and (min-width: 641px) { .stepper .stp-n { font-size: 26px; } .stepper .stp-l { font-size: 14px; } }
 
 .th-bars p.gap { display: block; }
+/* Reputation self card: 5 signals must fit the square without overlapping */
+.post.self-card .sum-label { margin-top: 1.4cqi; }
+.post.self-card .sum-pct { font-size: 11cqi; line-height: 1; margin-top: .6cqi; }
+.post.self-card .sb { gap: 1.5cqi; margin-top: 2cqi; }
+.post.self-card .sb-l { font-size: 3cqi; }
+.post.self-card .sb-l b { font-size: 4cqi; }
+.post.self-card .sb-track { height: 1.8cqi; margin-top: .8cqi; }
+.post.self-card .sum-hook { margin-top: 2.4cqi; }

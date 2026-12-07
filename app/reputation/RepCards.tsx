@@ -27,11 +27,11 @@ export function ScoreCard({ c, file, onSaved, dlBelow, locked, onUnlock }: { c: 
 
 export function SelfCard({ name, score, verdict, parts, locked, onUnlock }: { name: string; score: number; verdict: string; parts: { label: string; v: number }[]; locked?: boolean; onUnlock?: () => void }) {
   return (
-    <PostCard tone="" extra={"sum-card st-white" + (locked ? " part-locked" : "")} file="reputation-what-i-think">
+    <PostCard tone="" extra={"sum-card st-white self-card" + (locked ? " part-locked" : "")} file="reputation-what-i-think">
       <p className="kicker">{LABEL}{name ? ` · ${name}` : ""}</p>
       <div className="sum">
         <p className="sum-label">How I see my reputation</p>
-        <p className="sum-pct" style={{ fontSize: "14cqi" }}>{score}<span className="of">/100</span></p>
+        <p className="sum-pct">{score}<span className="of">/100</span></p>
         <div className="sb">
           {locked && <button className="sb-lock" onClick={onUnlock}>Sign up free to see your {parts.length} signals</button>}
           {parts.map((p) => (
