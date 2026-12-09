@@ -117,24 +117,35 @@ function avgScale(rows: Answers[], key: string, map: Record<string, number>) {
   return n ? Math.round(t / n) : 0;
 }
 
+function tally(rows: Answers[], key: string) {
+  const o: Record<string, number> = {};
+  rows.forEach((r) => { const v = s(r, key); if (v) o[v] = (o[v] || 0) + 1; });
+  return o;
+}
+
 export type RepResult = {
   n: number; words: string[]; word: string; topC: number;
   clarity: number; visibility: number; distinct: number; trust: number;
   type: TypeKey; people: number; you: number; total: number; gap: string; gapMine: string;
   could: string[];
+  // Raw counts behind each signal, so the dashboard can say why a number is what it is.
+  nTop: number; nTotal: number;
+  dist: { r2: Record<string, number>; r3: Record<string, number>; r4: Record<string, number>; r5: Record<string, number> };
+  wordCounts: [string, number][];
 };
 
 export function compute(self: Answers, responses: FriendResponse[]): RepResult {
   const rows = responses.map((r) => r.answers);
-  const raw: Record<string, number> = {}, normMap: Record<string, number> = {};
+  // Group answers that differ only in case or punctuation ("Execution" = "execution").
+  const normMap: Record<string, number> = {}, label: Record<string, string> = {};
   let nTotal = 0;
   rows.forEach((r) => {
-    const w = s(r, "r1"); if (w) raw[w] = (raw[w] || 0) + 1;
-    const v = norm(w); if (v) { normMap[v] = (normMap[v] || 0) + 1; nTotal++; }
+    const w = s(r, "r1"); const v = norm(w);
+    if (v) { normMap[v] = (normMap[v] || 0) + 1; nTotal++; if (!label[v]) label[v] = w; }
   });
   let top = "", topC = 0;
-  for (const k in raw) if (raw[k] > topC) { topC = raw[k]; top = k; }
-  const nTop = Math.max(0, ...Object.values(normMap));
+  for (const k in normMap) if (normMap[k] > topC) { topC = normMap[k]; top = label[k]; }
+  const nTop = topC;
   const clarity = nTotal ? Math.round((100 * nTop) / nTotal) : 0;
   const visibility = avgScale(rows, "r3", { Very: 100, Somewhat: 55, "Not really": 0 });
   const distinct = avgScale(rows, "r2", { First: 100, "One of a few": 60, "Probably not": 20, "Not sure": 0 });
@@ -153,6 +164,9 @@ export function compute(self: Answers, responses: FriendResponse[]): RepResult {
     word: top || "nothing specific", topC,
     clarity, visibility, distinct, trust, type, people, you, total, gap, gapMine,
     could: rows.map((r) => s(r, "r6").slice(0, 80)).filter(Boolean),
+    nTop, nTotal,
+    dist: { r2: tally(rows, "r2"), r3: tally(rows, "r3"), r4: tally(rows, "r4"), r5: tally(rows, "r5") },
+    wordCounts: Object.entries(normMap).sort((x, y) => y[1] - x[1]).slice(0, 12).map(([k, c]) => [label[k].slice(0, 60), c] as [string, number]),
   };
 }
 

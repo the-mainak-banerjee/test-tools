@@ -3,11 +3,13 @@ import { SelfProof } from "@/components/Proof";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Answers } from "@/lib/db";
-import { Carousel, LockIcon, PostCard, Sig, fit } from "@/components/PostKit";
-import { MIN_RESPONSES, TYPES, aiLine, firstName, publicCard, selfParts, selfScore, selfVerdict, selfVerdictMe, type RepResult as R } from "@/lib/reputation";
+import { MIN_RESPONSES, TYPES, firstName, publicCard, selfParts, selfScore, selfVerdictMe, type RepResult as R } from "@/lib/reputation";
 import { CohortCard } from "../../CohortCard";
 import { getOwned, getSession, setSession, REP_OWNED } from "@/lib/local";
 import { LABEL, ScoreCard, SelfCard } from "../../RepCards";
+import { CompareDashboard, SelfDashboard } from "./Dashboards";
+import { DEMO_ANSWERS, DEMO_RESPONSES } from "@/lib/repDemo";
+import { compute } from "@/lib/reputation";
 
 type Data = {
   id: string; code: string; answers: Answers; name: string; shared: boolean;
@@ -15,13 +17,22 @@ type Data = {
 };
 const s = (a: Answers, k: string) => (typeof a[k] === "string" ? (a[k] as string).trim() : "");
 
-export default function RepResult({ id }: { id: string }) {
+// Sample result for reviewers: hard-coded, never touches the API.
+function demoData(): Data {
+  return {
+    id: "sample", code: "sample", answers: DEMO_ANSWERS, name: "Ananya", shared: true,
+    signedUp: true, email: "sample", responses: DEMO_RESPONSES.length, result: compute(DEMO_ANSWERS, DEMO_RESPONSES),
+  };
+}
+
+export default function RepResult({ id, demo }: { id: string; demo?: boolean }) {
   const [raw, setData] = useState<Data | null>(null);
   const [state, setState] = useState<"loading" | "missing" | "ok">("loading");
   const token = useRef<string | null>(null);
   const signupRef = useRef<HTMLInputElement>(null);
   const [asked, setAsked] = useState(false); // used Copy link / WhatsApp / DM
   const [posted, setPosted] = useState(false);
+  const [view, setView] = useState<"them" | "me">("them");
 
   // TEMPORARY (POC): the scorecard only counts as unlocked while this browser is "signed in".
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
@@ -51,23 +62,24 @@ export default function RepResult({ id }: { id: string }) {
   }, [id]);
 
   useEffect(() => {
+    if (demo) { setData(demoData()); setState("ok"); return; }
     token.current = getOwned(REP_OWNED).find((o) => o.id === id)?.token || null;
     if (!token.current) { setState("missing"); return; }
     load();
     const t = setInterval(load, 8000); // new answers show up on their own
     return () => clearInterval(t);
-  }, [id, load]);
+  }, [id, load, demo]);
 
   // Signed in on this browser and this browser owns the run: link the run to that account,
   // so a signed-in owner never sees their own result locked.
   const linking = useRef(false);
   useEffect(() => {
-    if (!raw || !sessionEmail || !token.current || linking.current) return;
+    if (demo || !raw || !sessionEmail || !token.current || linking.current) return;
     if (raw.signedUp && raw.email === sessionEmail) return;
     linking.current = true;
     fetch(`/api/reputation/${id}/signup`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: token.current, email: sessionEmail, consent: false }) })
       .then(() => load()).finally(() => { linking.current = false; });
-  }, [raw, sessionEmail, id, load]);
+  }, [raw, sessionEmail, id, load, demo]);
 
   if (state === "loading") return <div className="spinner" aria-label="Loading" />;
   if (state === "missing" || !raw) {
@@ -80,27 +92,32 @@ export default function RepResult({ id }: { id: string }) {
     );
   }
 
-  const signed = raw.signedUp && !!sessionEmail && sessionEmail === raw.email;
+  const signed = demo || (raw.signedUp && !!sessionEmail && sessionEmail === raw.email);
   const data = { ...raw, signedUp: signed, result: signed ? raw.result : null };
   const a = data.answers;
   const n = data.responses;
   const ready = n >= MIN_RESPONSES;
   const R = data.result;
   const name = firstName(a);
-  const raterLink = typeof window !== "undefined" ? `${window.location.origin}/reputation/r/${data.code}` : "";
+  const raterLink = typeof window === "undefined" ? "" : demo ? `${window.location.origin}/reputation/preview` : `${window.location.origin}/reputation/r/${data.code}`;
   const focusSignup = () => { signupRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); signupRef.current?.focus({ preventScroll: true }); };
   const score = selfScore(a);
 
   const head = R
-    ? <>People who know your work see you as <b>{TYPES[R.type].name}</b>. Here is your full scorecard, card by card. Download any card to post it.</>
+    ? <>People who know your work see you as <b>{TYPES[R.type].name}</b>. Here is what they said, how it compares with how you see yourself, and what to fix first.</>
     : ready
       ? <>{n} people have answered. Your scorecard is ready. Sign up free to open it.</>
-      : data.signedUp
-        ? <>Your score from your own answers is only half the picture: the other half comes from the people who know your work. Your scorecard opens when {MIN_RESPONSES} of them answer.</>
-        : <>Your score from your own answers is only half the picture: the other half comes from the people who know your work. Your scorecard opens when {MIN_RESPONSES} of them answer.</>;
+      : <>Here is what your own answers say about your reputation: why your score is what it is, and what to fix. The other half comes from people who know your work, once {MIN_RESPONSES} of them answer.</>;
 
   return (
     <section className="result wrap">
+      {demo && (
+        <div className="demo-bar">
+          <span className="demo-tag">Sample result</span>
+          <p>This is made-up data, so you can see everything the test gives you. Nothing here is real.</p>
+          <Link className="btn" href="/reputation">Take the test yourself →</Link>
+        </div>
+      )}
       <header className="result-head">
         <div>
           <p className="eyebrow">{LABEL}</p>
@@ -118,44 +135,36 @@ export default function RepResult({ id }: { id: string }) {
       {!ready && <AskPanel n={n} link={raterLink} name={name} onAsked={() => mark("asked")} first />}
 
       {R ? (
-        <Scorecard data={data} R={R} />
+        <>
+          <div className="db-tabs" role="tablist" aria-label="Dashboard view">
+            <button role="tab" aria-selected={view === "them"} className={view === "them" ? "on" : ""} onClick={() => setView("them")}>Me vs them <small>{n} answers</small></button>
+            <button role="tab" aria-selected={view === "me"} className={view === "me" ? "on" : ""} onClick={() => setView("me")}>My own view <small>from my answers</small></button>
+          </div>
+          {view === "them" ? <CompareDashboard answers={a} R={R} name={name} /> : <SelfDashboard answers={a} />}
+        </>
       ) : (
-        <div className={"rep-stack" + (ready ? " ready" : "")}>
-          <div className="rep-self">
-            <SelfCard name={name} score={score} verdict={selfVerdictMe(score)} parts={selfParts(a)} locked={!data.signedUp} onUnlock={focusSignup} />
-            <div className={"panel rep-detail" + (data.signedUp ? "" : " is-locked")}>
-              <p className="eyebrow" style={{ marginBottom: 8 }}>What you think</p>
-              <h3>Your self-score: {score}/100</h3>
-              <p className="muted" style={{ marginTop: 6 }}>{selfVerdict(score)}</p>
-              {!data.signedUp && (
-                <div className="rep-lockline">
-                  <span className="ico"><LockIcon /></span>
-                  <span>See what makes up your score: clarity, opportunity, reach, proof and how AI-proof you are.</span>
-                  <button className="btn" onClick={focusSignup}>Unlock</button>
-                </div>
-              )}
-              <div className="rep-bars" aria-hidden={!data.signedUp}>
-                {selfParts(a).map((p) => (
-                  <div key={p.label}>
-                    <div className="rb-top"><b>{p.label}</b><span>{data.signedUp ? p.v : "??"}</span></div>
-                    <p className="small muted">{p.desc}</p>
-                    <div className="rb-track"><i style={{ width: `${data.signedUp ? p.v : 50}%` }} /></div>
-                  </div>
-                ))}
-              </div>
+        <>
+          <SelfDashboard answers={a} locked={!data.signedUp} onUnlock={focusSignup} />
+          <div className="db-sec-head" style={{ marginTop: 72 }}>
+            <div>
+              <p className="kicker-sm" style={{ color: "var(--accent)" }}>The other half</p>
+              <h3>{ready ? "Your full scorecard is ready" : "Now see if people agree"}</h3>
+              <p className="db-sub">This is how you see yourself. Once {MIN_RESPONSES} people answer, a second dashboard compares it with what they say.</p>
             </div>
           </div>
-
-          <div className={"duo" + (data.signedUp ? " solo" : "")}>
-            <Waiting n={n} ready={ready} signedUp={data.signedUp} onUnlock={focusSignup} score={score} />
-            {!data.signedUp && <SignupPanel id={id} token={token.current!} inputRef={signupRef} onDone={load} ready={ready} />}
+          <div className="rep-self">
+            <SelfCard name={name} score={score} verdict={selfVerdictMe(score)} parts={selfParts(a)} locked={!data.signedUp} onUnlock={focusSignup} />
+            <div className="rep-side">
+              <Waiting n={n} ready={ready} signedUp={data.signedUp} onUnlock={focusSignup} score={score} />
+              {!data.signedUp && <SignupPanel id={id} token={token.current!} inputRef={signupRef} onDone={load} ready={ready} />}
+            </div>
           </div>
-        </div>
+        </>
       )}
 
       {ready && <AskPanel n={n} link={raterLink} name={name} onAsked={() => mark("asked")} />}
 
-      {R && <ShareScore data={data} R={R} token={token.current!} onPosted={() => mark("posted")} onSaved={load} />}
+      {R && <ShareScore demo={demo} data={data} R={R} token={token.current!} onPosted={() => mark("posted")} onSaved={load} />}
 
       <RepCohort answers={a} R={R} />
     </section>
@@ -275,100 +284,18 @@ function SignupPanel({ id, token, inputRef, onDone, ready }: { id: string; token
   );
 }
 
-/* ---------------- The full scorecard ---------------- */
-function Scorecard({ data, R }: { data: Data; R: R }) {
-  const a = data.answers;
-  const t = TYPES[R.type];
-  const expected = s(a, "s2");
-  const signals: [string, string, number][] = [
-    ["Clarity", "How much people agree on what I do", R.clarity],
-    ["Visibility", "Whether people know me well enough to say", R.visibility],
-    ["Distinctiveness", "Whether I'm the first name called", R.distinct],
-    ["Trust", "Whether people stake their name on me", R.trust],
-  ];
-  const ai = aiLine(a);
-  return (
-    <>
-      <Carousel autoplay label="Your scorecard, card by card">
-        <PostCard tone="" file="reputation-word">
-          <p className="kicker">{LABEL}</p>
-          <div className="grow">
-            <p className="body">What people say I&apos;m known for</p>
-            <p className="big" style={{ ...fit(`“${R.word}”`, 140, 12), color: "var(--lime)" }}>&ldquo;{R.word}&rdquo;</p>
-            <p className="body">{R.topC} of {R.n} people described me this way.</p>
-          </div>
-          <Sig label={LABEL} />
-        </PostCard>
-
-        <PostCard tone="blue" file="reputation-gap">
-          <p className="kicker">The gap</p>
-          <div className="grow">
-            <div className="vs">
-              <div><small>I expected them to say</small><p>{expected ? `“${expected}”` : "(I didn't say)"}</p></div>
-              <div className="hl"><small>They actually said</small><p>&ldquo;{R.word}&rdquo;</p></div>
-            </div>
-          </div>
-          <Sig label={LABEL} />
-        </PostCard>
-
-        <PostCard tone="yellow" file="reputation-type">
-          <p className="kicker">My reputation type</p>
-          <div className="grow">
-            <p className="body">People who know my work see me as</p>
-            <p className="big" style={fit(t.name, 140, 12)}>{t.name}</p>
-            <p className="body">{t.me}</p>
-          </div>
-          <Sig label={LABEL} />
-        </PostCard>
-
-        <PostCard tone="" extra="sum-card st-white" file="reputation-signals">
-          <p className="kicker">The four signals</p>
-          <div className="sum">
-            <div className="sb">
-              {signals.map(([l, d, v]) => (
-                <div key={l} className="sb-row">
-                  <div className="sb-l"><span>{l}</span><b>{v}</b></div>
-                  <p className="sig-desc">{d}</p>
-                  <div className="sb-track"><i style={{ width: `${v}%` }} /></div>
-                </div>
-              ))}
-            </div>
-            <p className="sum-vs">Based on {R.n} anonymous answers.</p>
-          </div>
-          <Sig label={LABEL} />
-        </PostCard>
-
-        {R.could.length > 0 && (
-          <PostCard tone="paper" file="reputation-could-own">
-            <p className="kicker">What I could be known for</p>
-            <div className="grow">
-              <p className="body">People who know my work think I could own:</p>
-              <ul className="list">{R.could.slice(0, 4).map((c, i) => <li key={i}>&ldquo;{c}&rdquo;</li>)}</ul>
-            </div>
-            <Sig label={LABEL} />
-          </PostCard>
-        )}
-      </Carousel>
-
-      <div className="rep-notes">
-        <div className="rep-note"><b>The gap.</b> {R.gap}</div>
-        {ai && <div className="rep-note"><b>You vs AI.</b> {ai}</div>}
-      </div>
-    </>
-  );
-}
-
 /* ---------------- Score card + sharing ---------------- */
-function ShareScore({ data, R, token, onPosted, onSaved }: { data: Data; R: R; token: string; onPosted: () => void; onSaved: () => void }) {
+function ShareScore({ data, R, token, onPosted, onSaved, demo }: { data: Data; R: R; token: string; onPosted: () => void; onSaved: () => void; demo?: boolean }) {
   const [name, setName] = useState(data.name || firstName(data.answers));
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState("");
   const [copied, setCopied] = useState(false);
-  const cardLink = typeof window !== "undefined" ? `${window.location.origin}/reputation/c/${data.code}` : "";
+  const cardLink = typeof window === "undefined" ? "" : demo ? `${window.location.origin}/reputation/sample` : `${window.location.origin}/reputation/c/${data.code}`;
   const card = publicCard(name.trim(), data.answers, R);
   const text = `I took ${LABEL}. People who know my work scored my reputation ${R.people}/100. I scored myself ${R.you}. My Reputation Score: ${R.total}.\n\nWhat would people say about you when you're not in the room? Find out: ${cardLink}`;
 
   async function makeShareable() {
+    if (demo) { setStatus("This is a sample, so nothing is saved."); return; }
     setBusy(true); setStatus("Saving...");
     const res = await fetch(`/api/reputation/${data.id}/card`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, name }) }).catch(() => null);
     setBusy(false);

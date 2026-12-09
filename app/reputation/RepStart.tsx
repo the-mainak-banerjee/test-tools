@@ -87,6 +87,7 @@ export default function RepStart() {
           : <button className="btn" onClick={() => start(true)}>Take the test →</button>}
         {owned && <Link className="btn btn--ghost" href={`/reputation/me/${owned.id}`}>My scorecard</Link>}
       </div>
+      <Link className="sample-link" href="/reputation/sample">Not ready to take it? <b>See a sample result →</b></Link>
       <Proof kind="rep-start" />
     </section>
   );

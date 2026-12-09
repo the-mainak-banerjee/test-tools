@@ -32,13 +32,14 @@ export default async function Home() {
               <p className="muted">{TOOL.short}</p>
               <div className="meta"><span>{TOOL.minutes} min</span><span className="taken"><b>{fmtCount(social.myYear.count ?? PROOF.demoCount.myYear)} professionals</b> have taken it</span><span className="go">Start →</span></div>
             </Link>
-            <Link href="/reputation" className="tool">
+            <div className="tool has-sample">
               <ReputationThumb />
               <span className="tag">Popular</span>
-              <h3>{REP.name}</h3>
+              <h3><Link href="/reputation" className="tool-main">{REP.name}</Link></h3>
               <p className="muted">{REP.short}</p>
               <div className="meta"><span>{REP.minutes} min</span><span className="taken"><b>{fmtCount(social.rep.count ?? PROOF.demoCount.rep)} professionals</b> have taken it</span><span className="go">Start →</span></div>
-            </Link>
+              <Link href="/reputation/sample" className="tool-sample">See a sample result →</Link>
+            </div>
           </div>
 
           <div className="how">
