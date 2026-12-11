@@ -7,6 +7,7 @@ import { toPng } from "html-to-image";
 import type { Answers } from "@/lib/db";
 import { MARATHON, PERSONAS, TOOL, choiceLabel, firstName, friendQ, movesFor, samePost, type Mirror } from "@/lib/myYear";
 import { getOwned, getSession, setSession } from "@/lib/local";
+import { PostTemplates, templatesFor } from "./PostTemplates";
 
 type Friend = { who: string; named: boolean; answers: Answers; at: number };
 type Data = {
@@ -485,6 +486,7 @@ function PostYourYear({ data, link, onUnlock, onPosted }: { data: Data; link: st
   const a = data.answers;
   const m = data.mirror;
   const [copied, setCopied] = useState(false);
+  const [tplOpen, setTplOpen] = useState(false);
   const theirWord = m ? most(m.words.map((w) => w.text)) : "";
   const text = m
     ? `I looked back at my 2026 on LinkedIn, then asked my audience to describe it too.\n\nMy word for the year: ${s(a, "word")}. Yours: ${theirWord || "?"}.\nI thought you came for my ${choiceLabel(a, "love").toLowerCase()}. You said ${m.loveTop.toLowerCase()}.\nMy audience knows me ${m.match.score}%.\n\nThink you know me better? Can you beat ${m.match.score}%? ${link}`
@@ -509,6 +511,11 @@ function PostYourYear({ data, link, onUnlock, onPosted }: { data: Data; link: st
               </div>
             </div>
           )}
+          <button className="tpl-cta" onClick={() => setTplOpen(true)} disabled={!data.signedUp}>
+            <span className="tpl-ico" aria-hidden>✎</span>
+            <span><b>Post templates</b><small>Ready-made posts about your year, with your answers filled in. Copy, tweak, post.</small></span>
+            <span className="tpl-go" aria-hidden>→</span>
+          </button>
           <ol className="steps">
             <li><b>Pick and download.</b> Choose a layout and colour under the card, then Download image.</li>
             <li><b>Copy the post.</b> It already has your link, so your audience can play straight away.</li>
@@ -523,6 +530,7 @@ function PostYourYear({ data, link, onUnlock, onPosted }: { data: Data; link: st
           </div>
         </div>
       </div>
+      <PostTemplates open={tplOpen} onClose={() => setTplOpen(false)} items={templatesFor(a, m, theirWord, link)} onCopied={onPosted} />
     </section>
   );
 }

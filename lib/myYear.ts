@@ -65,8 +65,10 @@ export const BENEFITS = [
   "A collaboration or partnership",
   "A mentor or advisor",
   "Recognition at work",
+  "A real network of people in my field",
   "Nothing yet, but I'm closer",
 ];
+const NOTHING_YET = BENEFITS[BENEFITS.length - 1];
 
 export const SELF_Q: Question[] = [
   { k: "posting", type: "choice", q: "How often do you post on LinkedIn?", sub: "On a normal week, honestly.", opts: POSTING },
@@ -88,7 +90,7 @@ export const SELF_Q: Question[] = [
     ],
   },
   { k: "love", type: "choice", q: "What do you think your audience loves most about your posts?", sub: "Your best guess. Your friends will answer this too.", opts: LOVE, other: "What do they love most?" },
-  { k: "relationships", type: "choice", q: "How many real relationships did LinkedIn bring you this year?", sub: "People you now talk to outside the comments.", opts: RELATIONSHIPS },
+  { k: "relationships", type: "choice", q: "How many real relationships did LinkedIn bring you this year?", sub: "Not followers. People who now talk to you directly: in the comments, in DMs, or off LinkedIn on calls, coffees and WhatsApp.", opts: RELATIONSHIPS },
   {
     k: "person", type: "fields", q: "The one person you met through LinkedIn who mattered most",
     sub: "Optional. First name is enough.", optional: true,
@@ -145,7 +147,7 @@ const REACT: Record<string, (a: Answers) => string | null> = {
   person: (a) => (typed(a, "person", 2) ? `Have you told ${typed(a, "person", 2)} they mattered this much?` : null),
   benefits: (a) => {
     const b = Array.isArray(a.benefits) ? (a.benefits as string[]) : [];
-    const wins = b.filter((x) => x !== BENEFITS[6]).length;
+    const wins = b.filter((x) => x !== NOTHING_YET).length;
     if (!b.length) return null;
     if (!wins) return "Nothing yet isn't nothing. The groundwork you laid this year still counts.";
     return wins === 1 ? "One real win from LinkedIn this year. Most people can't say that." : `${wins} real wins from LinkedIn this year. Not bad at all.`;
@@ -220,7 +222,7 @@ export function movesFor(a: Answers): { title: string; body: string }[] {
   else out.push({ title: "I'll keep the rhythm and go deeper", body: "You already show up. Take your best-performing idea and turn it into a three-part series people wait for." });
 
   if (rel === RELATIONSHIPS[0] || rel === RELATIONSHIPS[1]) out.push({ title: "I'll turn readers into relationships", body: "Send three DMs a week to people who comment on your posts. Relationships, not reach, bring opportunities." });
-  else if (arr(a, "benefits").includes(BENEFITS[6])) out.push({ title: "I'll make it easy to hire me", body: "Your network is there. Add one line to your headline saying who you help and how, so the opportunity knows where to go." });
+  else if (arr(a, "benefits").includes(NOTHING_YET)) out.push({ title: "I'll make it easy to hire me", body: "Your network is there. Add one line to your headline saying who you help and how, so the opportunity knows where to go." });
   else out.push({ title: "I'll ask my network out loud", body: "You've built the relationships. Tell them what you want next in 2027. People can't refer you to something they don't know you want." });
 
   if (out.length < 3) out.push({ title: "I'll put my 2027 pledge where I see it daily", body: "Pin it, post it or put it on your wall. A public promise is harder to break." });
