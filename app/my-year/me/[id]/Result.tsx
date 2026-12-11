@@ -214,9 +214,14 @@ function YearCards({ data, onUnlock }: { data: Data; onUnlock: () => void }) {
   const today = new Date().toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
   const moves = movesFor(a);
   const f = (k: string) => `my-year-${k}`;
+  const [tplOpen, setTplOpen] = useState(false);
+  const mine = templatesFor(a, data.mirror, "", "").filter((x) => x.group === "mine");
 
   return (
-    <Carousel autoplay label="Your year, card by card">
+    <>
+    <Carousel autoplay label="Your year, card by card" extra={
+      <button className="btn carousel-extra" onClick={() => (locked ? onUnlock() : setTplOpen(true))}>See {mine.length} post templates</button>
+    }>
       <PostCard tone="blue" file={f("word")}>
         <p className="kicker">{name}&apos;s 2026 on LinkedIn</p>
         <YearBack />
@@ -281,6 +286,8 @@ function YearCards({ data, onUnlock }: { data: Data; onUnlock: () => void }) {
           <div className="grow"><ol className="list v-steps">{moves.map((m, i) => <li key={m.title}><span className="n">{i + 1}</span><span><small>Move {i + 1}</small>{m.title}</span></li>)}</ol></div><Sig /></>)}
       </PostCard>
     </Carousel>
+    <PostTemplates open={tplOpen} onClose={() => setTplOpen(false)} items={mine} title="Post about your year" />
+    </>
   );
 }
 
@@ -511,11 +518,10 @@ function PostYourYear({ data, link, onUnlock, onPosted }: { data: Data; link: st
               </div>
             </div>
           )}
-          <button className="tpl-cta" onClick={() => setTplOpen(true)} disabled={!data.signedUp}>
-            <span className="tpl-ico" aria-hidden>✎</span>
-            <span><b>Post templates</b><small>Ready-made posts about your year, with your answers filled in. Copy, tweak, post.</small></span>
-            <span className="tpl-go" aria-hidden>→</span>
-          </button>
+          <div className="tpl-row">
+            <p><b>Prefer a ready-made post?</b> 3 templates that compare you with your audience.</p>
+            <button className="btn btn--ghost" onClick={() => setTplOpen(true)} disabled={!data.signedUp}>Post templates</button>
+          </div>
           <ol className="steps">
             <li><b>Pick and download.</b> Choose a layout and colour under the card, then Download image.</li>
             <li><b>Copy the post.</b> It already has your link, so your audience can play straight away.</li>
@@ -530,7 +536,7 @@ function PostYourYear({ data, link, onUnlock, onPosted }: { data: Data; link: st
           </div>
         </div>
       </div>
-      <PostTemplates open={tplOpen} onClose={() => setTplOpen(false)} items={templatesFor(a, m, theirWord, link)} onCopied={onPosted} />
+      <PostTemplates open={tplOpen} onClose={() => setTplOpen(false)} items={templatesFor(a, m, theirWord, link).filter((x) => x.group === "audience")} onCopied={onPosted} title="Post me vs my audience" />
     </section>
   );
 }
@@ -709,7 +715,7 @@ function MarathonCard({ answers, mirror }: { answers: Answers; mirror: Mirror | 
 }
 
 /* ---------------- Carousel: one card after another, always auto-scrolls ---------------- */
-function Carousel({ children, autoplay, label }: { children: React.ReactNode; autoplay?: boolean; label: string }) {
+function Carousel({ children, autoplay, label, extra }: { children: React.ReactNode; autoplay?: boolean; label: string; extra?: React.ReactNode }) {
   const items = (Array.isArray(children) ? children : [children]).flat().filter(Boolean) as React.ReactNode[];
   const track = useRef<HTMLDivElement>(null);
   const [i, setI] = useState(0);
@@ -759,6 +765,7 @@ function Carousel({ children, autoplay, label }: { children: React.ReactNode; au
           {items.map((_, j) => <button key={j} role="tab" aria-selected={j === i} aria-label={`Card ${j + 1}`} className={j === i ? "on" : ""} onClick={() => manual(j)} />)}
         </div>
         <button className="btn btn--ghost" aria-label="Next card" onClick={() => manual(i + 1)}>→</button>
+        {extra}
       </div>
     </div>
   );

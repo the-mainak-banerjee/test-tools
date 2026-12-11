@@ -83,7 +83,7 @@ export function templatesFor(a: Answers, m: Mirror | null, theirWord: string, li
   return [...mine, ...audience];
 }
 
-export function PostTemplates({ open, onClose, items, onCopied }: { open: boolean; onClose: () => void; items: Tpl[]; onCopied?: () => void }) {
+export function PostTemplates({ open, onClose, items, onCopied, title = "Pick one, copy it, post it" }: { open: boolean; onClose: () => void; items: Tpl[]; onCopied?: () => void; title?: string }) {
   const [copied, setCopied] = useState(-1);
   useEffect(() => {
     if (!open) return;
@@ -102,7 +102,7 @@ export function PostTemplates({ open, onClose, items, onCopied }: { open: boolea
         <header className="pt-head">
           <div>
             <p className="kicker-sm">Post templates</p>
-            <h3 id="pt-title">Pick one, copy it, post it</h3>
+            <h3 id="pt-title">{title}</h3>
             <p className="pt-sub">Your answers are already filled in. Change anything in <mark>[brackets]</mark>, then paste it on LinkedIn with your card.</p>
           </div>
           <button className="pt-x" onClick={onClose} aria-label="Close">×</button>
@@ -110,7 +110,7 @@ export function PostTemplates({ open, onClose, items, onCopied }: { open: boolea
         <div className="pt-list">
           {items.map((t, i) => (
             <div key={t.name} className="pt-wrap">
-            {(i === 0 || items[i - 1].group !== t.group) && (
+            {i > 0 && items[i - 1].group !== t.group && (
               <p className="pt-group">{t.group === "mine" ? "My year · personal posts" : "With my audience · uses your score and link"}</p>
             )}
             <article className="pt-item">
