@@ -1,5 +1,4 @@
 import Link from "next/link";
-import SessionBadge from "./SessionBadge";
 
 // TODO: set to the live SIP website once the domain is final.
 const SITE = "https://tsiproject.com";
@@ -12,7 +11,6 @@ export function Header() {
           <img src="/tsi-mark.svg" alt="" />
           <b>The Second Income Project</b>
         </Link>
-        <SessionBadge />
       </div>
     </header>
   );
