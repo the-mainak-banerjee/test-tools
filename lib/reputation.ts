@@ -51,9 +51,9 @@ export const F_STAND = ["No", "Probably not", "Probably", "Yes, within a week"];
 
 export function raterQ(name: string): Question[] {
   return [
-    { k: "f1", type: "text", q: `What is ${name} known for, without using their job title?`, sub: "In a word or short phrase.", ph: "Known for...", max: 60 },
     { k: "f2", type: "choice", q: `In the last year, have you seen anything ${name} wrote, shared or spoke about?`, sub: "A post, a talk, an article. Not their company's.", opts: F_FIND },
     { k: "f3", type: "choice", q: `Could you explain what ${name} does to someone who has never met them?`, sub: "Without naming their title or company.", opts: F_REACH },
+    { k: "f1", type: "text", q: `What is ${name} known for, without using their job title?`, sub: "In a word or short phrase.", ph: "Known for...", max: 60 },
     { k: "f4", type: "choice", q: `Has ${name} helped your career, or the career of someone you know?`, opts: F_CONTRIB },
     { k: "f5", type: "choice", q: `If ${name} lost their job today, would you call them about work within 30 days?`, sub: "Without them asking.", opts: F_STAND },
     { k: "f6", type: "text", q: `What could ${name} be known for, but isn't yet?`, sub: "One thing. Optional.", ph: "They could own...", optional: true, max: 80 },
