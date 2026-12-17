@@ -29,6 +29,8 @@ export type Run = {
   // Reputation Test: name on the score card, and whether the public card link is on
   name?: string;
   shared?: boolean;
+  // Reputation Test: follow-up email draft, written from Q8 and Q9. Not sent by the POC.
+  followUp?: { subject: string; body: string };
 };
 
 type DB = { runs: Run[] };

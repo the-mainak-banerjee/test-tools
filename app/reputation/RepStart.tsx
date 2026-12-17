@@ -11,9 +11,9 @@ import { addOwned, getDraft, getOwned, setDraft, REP_DRAFT, REP_OWNED, type Owne
 type Draft = { answers: Answers; idx: number };
 
 const HOW = [
-  "You answer a few questions about how you see yourself.",
+  "You answer nine questions about what people actually know about you.",
   "You get a private link to send to people who know your work.",
-  "They answer anonymously. It takes them 30 seconds.",
+  "They answer anonymously. It takes them a minute.",
   "You get your Reputation Score: what you think versus what people think.",
   "Share your score card: what you think next to what they think.",
 ];
@@ -31,7 +31,7 @@ export default function RepStart() {
   useEffect(() => {
     setOwned(getOwned(REP_OWNED)[0] || null);
     const d = getDraft<Draft>(REP_DRAFT);
-    if (d && Object.keys(d.answers || {}).length) { setAnswers(d.answers); setIdx(Math.min(d.idx || 0, SELF_Q.length - 1)); setHasDraft(true); }
+    if (d && SELF_Q.some((q) => d.answers?.[q.k])) { setAnswers(d.answers); setIdx(Math.min(d.idx || 0, SELF_Q.length - 1)); setHasDraft(true); }
   }, []);
 
   useEffect(() => { if (started) setDraft({ answers, idx }, REP_DRAFT); }, [answers, idx, started]);

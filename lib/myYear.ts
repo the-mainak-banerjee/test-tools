@@ -2,7 +2,9 @@
 // ALL COPY HERE IS A DRAFT, edit freely.
 import type { Answers, FriendResponse } from "./db";
 
-export type Field = { k: string; label: string; ph?: string; optional?: boolean; max?: number };
+export type Field = { k: string; label: string; ph?: string; optional?: boolean; max?: number; none?: string }; // none: a button that answers the field with "nobody"
+// Stored when someone presses a field's "none" button.
+export const NONE = "__none__";
 export type Question = {
   k: string;
   type: "choice" | "multi" | "text" | "fields" | "slider";
@@ -17,6 +19,13 @@ export type Question = {
   other?: string; // choice only: adds an "Other" option with a text box (this is its placeholder)
   react?: (a: Answers) => string | null; // a short line shown after they answer
   lo?: string; hi?: string; // slider only: labels for 0 and 100
+  optSub?: string[]; // choice only: a description next to each option
+  then?: { k: string; label: string; opts: string[] }; // fields only: a choice asked under the fields
+  minWords?: number; // text only
+  level?: string; // small label on the right of the question number
+  weight?: number; // hard questions: turns the screen dark and moves the progress bar by weight
+  note?: string; foot?: string; // a tinted note under the answers, and a quiet line under the button
+  wrapUp?: boolean; // not a numbered question (e.g. "your score is ready")
 };
 
 export const TOOL = {

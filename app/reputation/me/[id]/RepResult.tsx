@@ -3,10 +3,11 @@ import { SelfProof } from "@/components/Proof";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import type { Answers } from "@/lib/db";
-import { MIN_RESPONSES, TYPES, firstName, publicCard, selfParts, selfScore, selfVerdictMe, type RepResult as R } from "@/lib/reputation";
-import { CohortCard } from "../../CohortCard";
+import { MIN_RESPONSES, REP, TYPES, firstName, publicCard, selfScore, type RepResult as R } from "@/lib/reputation";
+import { scoreMath, selfSignals } from "@/lib/repInsights";
+import { RepMarathon } from "../../MarathonPromo";
 import { getOwned, getSession, setSession, REP_OWNED } from "@/lib/local";
-import { LABEL, ScoreCard, SelfCard } from "../../RepCards";
+import { LABEL, QuestionCard, ScoreCard } from "../../RepCards";
 import { CompareDashboard, SelfDashboard } from "./Dashboards";
 import { DEMO_ANSWERS, DEMO_RESPONSES } from "@/lib/repDemo";
 import { compute } from "@/lib/reputation";
@@ -15,7 +16,6 @@ type Data = {
   id: string; code: string; answers: Answers; name: string; shared: boolean;
   signedUp: boolean; email: string | null; responses: number; result: R | null;
 };
-const s = (a: Answers, k: string) => (typeof a[k] === "string" ? (a[k] as string).trim() : "");
 
 // Sample result for reviewers: hard-coded, never touches the API.
 function demoData(): Data {
@@ -102,12 +102,13 @@ export default function RepResult({ id, demo }: { id: string; demo?: boolean }) 
   const raterLink = typeof window === "undefined" ? "" : demo ? `${window.location.origin}/reputation/preview` : `${window.location.origin}/reputation/r/${data.code}`;
   const focusSignup = () => { signupRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); signupRef.current?.focus({ preventScroll: true }); };
   const score = selfScore(a);
+  const weakest = scoreMath(selfSignals(a)).weakest;
 
   const head = R
-    ? <>People who know your work see you as <b>{TYPES[R.type].name}</b>. Here is what they said, how it compares with how you see yourself, and what to fix first.</>
+    ? <>People who know your work see you as <b>{TYPES[R.type].name}</b>. Here is what they said and how it compares with your own answers.</>
     : ready
       ? <>{n} people have answered. Your scorecard is ready. Sign up free to open it.</>
-      : <>Here is what your own answers say about your reputation: why your score is what it is, and what to fix. The other half comes from people who know your work, once {MIN_RESPONSES} of them answer.</>;
+      : <>What your own answers say about your reputation. The other half comes from people who know your work.</>;
 
   return (
     <section className="result wrap">
@@ -121,7 +122,7 @@ export default function RepResult({ id, demo }: { id: string; demo?: boolean }) 
       <header className="result-head">
         <div>
           <p className="eyebrow">{LABEL}</p>
-          <h1 className="h2">{R ? `${name}'s reputation` : "This is how you see you."}</h1>
+          <h1 className="h2">{R ? `${name}'s reputation` : `${name}, this is where you stand.`}</h1>
           <p className="lede">{head}</p>
         </div>
         <Checklist steps={[
@@ -140,7 +141,7 @@ export default function RepResult({ id, demo }: { id: string; demo?: boolean }) 
             <button role="tab" aria-selected={view === "them"} className={view === "them" ? "on" : ""} onClick={() => setView("them")}>Me vs them <small>{n} answers</small></button>
             <button role="tab" aria-selected={view === "me"} className={view === "me" ? "on" : ""} onClick={() => setView("me")}>My own view <small>from my answers</small></button>
           </div>
-          {view === "them" ? <CompareDashboard answers={a} R={R} name={name} /> : <SelfDashboard answers={a} />}
+          {view === "them" ? <CompareDashboard answers={a} R={R} name={name} /> : <><SelfDashboard answers={a} /><ShareQuestion score={score} /></>}
         </>
       ) : (
         <>
@@ -152,13 +153,11 @@ export default function RepResult({ id, demo }: { id: string; demo?: boolean }) 
               <p className="db-sub">This is how you see yourself. Once {MIN_RESPONSES} people answer, a second dashboard compares it with what they say.</p>
             </div>
           </div>
-          <div className="rep-self">
-            <SelfCard name={name} score={score} verdict={selfVerdictMe(score)} parts={selfParts(a)} locked={!data.signedUp} onUnlock={focusSignup} />
-            <div className="rep-side">
-              <Waiting n={n} ready={ready} signedUp={data.signedUp} onUnlock={focusSignup} score={score} />
-              {!data.signedUp && <SignupPanel id={id} token={token.current!} inputRef={signupRef} onDone={load} ready={ready} />}
-            </div>
+          <div className={"rep-half" + (data.signedUp ? " one" : "")}>
+            <Waiting n={n} ready={ready} signedUp={data.signedUp} onUnlock={focusSignup} score={score} />
+            {!data.signedUp && <SignupPanel id={id} token={token.current!} inputRef={signupRef} onDone={load} ready={ready} />}
           </div>
+          <ShareQuestion score={score} />
         </>
       )}
 
@@ -166,7 +165,7 @@ export default function RepResult({ id, demo }: { id: string; demo?: boolean }) 
 
       {R && <ShareScore demo={demo} data={data} R={R} token={token.current!} onPosted={() => mark("posted")} onSaved={load} />}
 
-      <RepCohort answers={a} R={R} />
+      <RepMarathon weakest={data.signedUp ? weakest : undefined} />
     </section>
   );
 }
@@ -199,7 +198,7 @@ function Checklist({ steps }: { steps: { label: string; done: boolean; href?: st
 /* ---------------- Rater link ---------------- */
 function AskPanel({ n, link, name, onAsked, first }: { n: number; link: string; name: string; onAsked: () => void; first?: boolean }) {
   const [copied, setCopied] = useState(false);
-  const msg = `I'm testing how clearly my professional reputation comes across. Would you take 30 seconds, anonymously? ${link}`;
+  const msg = `I'm testing how clearly my professional reputation comes across. Would you take a minute, anonymously? ${link}`;
   const copy = async (text: string) => { onAsked(); try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {} };
   const left = Math.max(0, MIN_RESPONSES - n);
   return (
@@ -218,7 +217,7 @@ function AskPanel({ n, link, name, onAsked, first }: { n: number; link: string; 
         <div className="btn-row">
           <a className="btn" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener" onClick={onAsked}>WhatsApp</a>
           <a className="btn btn--ghost" href={`https://www.linkedin.com/messaging/compose/?body=${encodeURIComponent(msg)}`} target="_blank" rel="noopener" onClick={onAsked}>LinkedIn DM</a>
-          <span className="ns-count">{n} of {MIN_RESPONSES} answered{name ? "" : ""}</span>
+          <span className="ns-count">{n >= MIN_RESPONSES ? `${n} answered` : `${n} of ${MIN_RESPONSES} answered`}</span>
         </div>
       </div>
     </div>
@@ -284,6 +283,36 @@ function SignupPanel({ id, token, inputRef, onDone, ready }: { id: string; token
   );
 }
 
+/* ---------------- Post the question, not the score ---------------- */
+function ShareQuestion({ score }: { score: number }) {
+  const [copied, setCopied] = useState(false);
+  const link = typeof window === "undefined" ? "" : `${window.location.origin}/reputation`;
+  const text = `You lose your job today. How many people call you within 30 days, without you asking anyone?\n\nI had to answer that honestly. I scored ${score} out of 100 on ${LABEL}.\n\nNine questions, four minutes. Try it and tell me your number: ${link}`;
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {} };
+  return (
+    <section className="db-sec">
+      <div className="db-sec-head">
+        <div>
+          <p className="kicker-sm">Share</p>
+          <h3>Post the question, not the score</h3>
+        </div>
+      </div>
+      <div className="post-year-grid" style={{ marginTop: 0 }}>
+        <div className="sum-wrap"><QuestionCard score={score} /></div>
+        <div className="panel">
+          <h3>Suggested caption</h3>
+          <textarea className="input post-text" readOnly value={text} rows={9} aria-label="Suggested caption" />
+          <div className="btn-row" style={{ marginTop: 12 }}>
+            <button className="btn" onClick={copy}>{copied ? "Copied" : "Copy caption"}</button>
+            <a className="btn btn--ghost" href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(link)}`} target="_blank" rel="noopener">LinkedIn</a>
+            <a className="btn btn--ghost" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener">WhatsApp</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ---------------- Score card + sharing ---------------- */
 function ShareScore({ data, R, token, onPosted, onSaved, demo }: { data: Data; R: R; token: string; onPosted: () => void; onSaved: () => void; demo?: boolean }) {
   const [name, setName] = useState(data.name || firstName(data.answers));
@@ -318,7 +347,7 @@ function ShareScore({ data, R, token, onPosted, onSaved, demo }: { data: Data; R
             <span>Name on your card</span>
             <input className="input" maxLength={40} placeholder="Your name, as it should appear" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
-          <p className="small muted">Only people with your card link can see it. It shows your name, the scores, what you expected and the words people used. Who rated you stays private.</p>
+          <p className="small muted">Only people with your card link can see it. It shows your name, the scores, how you describe yourself and the words people used. Who rated you stays private.</p>
           <div className="btn-row" style={{ marginTop: 14, alignItems: "center" }}>
             <button className="btn" disabled={busy} onClick={makeShareable}>{data.shared ? "Update my card" : "Make my card shareable →"}</button>
             {status && <span className="small muted">{status}</span>}
@@ -346,13 +375,3 @@ function ShareScore({ data, R, token, onPosted, onSaved, demo }: { data: Data; R
   );
 }
 
-/* ---------------- Personal Branding Cohort, tied to their answers ---------------- */
-function RepCohort({ answers, R }: { answers: Answers; R: R | null }) {
-  // Pain line: use what people actually said when we have it.
-  const pain = R
-    ? R.type === "landmark"
-      ? "People already know what you stand for. The question is whether it brings work to you, or just compliments."
-      : `You want to be known for one thing. People said "${R.word}". That gap is where opportunities slip past you.`
-    : undefined;
-  return <CohortCard want={s(answers, "s1")} pain={pain} />;
-}

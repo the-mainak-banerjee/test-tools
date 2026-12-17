@@ -25,24 +25,13 @@ export function ScoreCard({ c, file, onSaved, dlBelow, locked, onUnlock }: { c: 
   );
 }
 
-export function SelfCard({ name, score, verdict, parts, locked, onUnlock }: { name: string; score: number; verdict: string; parts: { label: string; v: number }[]; locked?: boolean; onUnlock?: () => void }) {
+// "Post the question, not the score": the card people share from their own answers.
+export function QuestionCard({ score }: { score: number }) {
   return (
-    <PostCard tone="" extra={"sum-card st-white self-card" + (locked ? " part-locked" : "")} file="reputation-what-i-think">
-      <p className="kicker">{LABEL}{name ? ` · ${name}` : ""}</p>
-      <div className="sum">
-        <p className="sum-label">How I see my reputation</p>
-        <p className="sum-pct">{score}<span className="of">/100</span></p>
-        <div className="sb">
-          {locked && <button className="sb-lock" onClick={onUnlock}>Sign up free to see your {parts.length} signals</button>}
-          {parts.map((p) => (
-            <div key={p.label} className="sb-row">
-              <div className="sb-l"><span>{p.label}</span><b>{locked ? "??" : p.v}</b></div>
-              <div className="sb-track"><i style={{ width: `${locked ? 50 : p.v}%` }} /></div>
-            </div>
-          ))}
-        </div>
-      </div>
-      <p className="sum-hook">{verdict}</p>
+    <PostCard tone="" extra="q-card" file="reputation-question" dlBelow>
+      <p className="kicker">{LABEL}</p>
+      <p className="qc-q">You lose your job today. How many people call you in 30 days?</p>
+      <p className="qc-s">I scored <b>{score}</b><small>/100</small></p>
       <Sig label={LABEL} />
     </PostCard>
   );

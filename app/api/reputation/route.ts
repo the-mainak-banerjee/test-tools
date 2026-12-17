@@ -6,7 +6,7 @@ import { REP } from "@/lib/reputation";
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => null)) as { answers?: Answers } | null;
   const answers = body?.answers;
-  if (!answers || typeof answers !== "object" || !answers.s1) {
+  if (!answers || typeof answers !== "object" || !answers.q1 || !answers.q7) {
     return NextResponse.json({ error: "Missing answers" }, { status: 400 });
   }
   const run: Run = {

@@ -6,8 +6,9 @@
 import { useState } from "react";
 import type { Answers } from "@/lib/db";
 import { LockIcon } from "@/components/PostKit";
-import { TYPES, type RepResult } from "@/lib/reputation";
-import { BANDS, TIER_LABEL, bandOf, overlap, pairs, priorities, scoreMath, selfSignals, theirSignals, type Tier } from "@/lib/repInsights";
+import { PART_MAX, Q8_OPTS, TYPES, ownWords, type RepResult, type SelfItem } from "@/lib/reputation";
+import { NONE } from "@/lib/myYear";
+import { BANDS, TIER_LABEL, bandOf, overlap, pairs, scoreMath, selfSignals, theirSignals, type Tier } from "@/lib/repInsights";
 
 const s = (a: Answers, k: string) => (typeof a[k] === "string" ? (a[k] as string).trim() : "");
 
@@ -64,11 +65,11 @@ function Section({ kicker, title, sub, children, aside }: { kicker?: string; tit
 
 /* ---------------- Signal explorer: a list on the left, one signal in detail on the right ---------------- */
 type ExItem = {
-  key: string; label: string; v: number; tier: Tier; head: string; problem: string; fix: string; why: string; asks: string;
-  said?: string; dist?: [string, number][];
+  key: string; label: string; v: number; tier: Tier; head: string; problem: string; fix: string; why?: string; asks: string;
+  pts?: number; items?: SelfItem[]; dist?: [string, number][];
 };
 
-function Explorer({ items, locked, saidLabel = "You said" }: { items: ExItem[]; locked?: boolean; saidLabel?: string }) {
+function Explorer({ items, locked }: { items: ExItem[]; locked?: boolean }) {
   const sorted = [...items].sort((x, y) => x.v - y.v);
   const [sel, setSel] = useState(sorted[0]?.key);
   const x = sorted.find((i) => i.key === sel) ?? sorted[0];
@@ -79,7 +80,7 @@ function Explorer({ items, locked, saidLabel = "You said" }: { items: ExItem[]; 
       <div className="ex-list" role="tablist" aria-label="Signals">
         {sorted.map((i) => (
           <button key={i.key} role="tab" aria-selected={i.key === x.key} className={"ex-item " + i.tier + (i.key === x.key ? " on" : "")} onClick={() => setSel(i.key)}>
-            <span className="exi-top"><b>{i.label}</b><em>{locked ? "??" : i.v}</em></span>
+            <span className="exi-top"><b>{i.label}</b><em>{locked ? "??" : i.pts !== undefined ? <>{i.pts}<small>/{PART_MAX}</small></> : i.v}</em></span>
             <span className="exi-bar"><i style={{ width: `${locked ? 50 : i.v}%` }} /></span>
             <span className="exi-tag">{TIER_LABEL[i.tier]}</span>
           </button>
@@ -88,7 +89,7 @@ function Explorer({ items, locked, saidLabel = "You said" }: { items: ExItem[]; 
 
       <div className="ex-panel" role="tabpanel">
         <div className="exp-head">
-          <Ring v={x.v} size={76} stroke={8} />
+          <Ring v={x.v} size={76} stroke={8} label={x.pts} />
           <div>
             <p className="exp-label">{x.label} <Pill tier={x.tier} /></p>
             <h4>{x.head}</h4>
@@ -103,7 +104,16 @@ function Explorer({ items, locked, saidLabel = "You said" }: { items: ExItem[]; 
 
         <div className="exp-src">
           <p className="exp-q">{x.asks}</p>
-          {x.said && <p className="exp-said"><small>{saidLabel}</small>&ldquo;{x.said}&rdquo;</p>}
+          {x.items && (
+            <ul className="exp-items">
+              {x.items.map((it) => (
+                <li key={it.q}>
+                  <span><small>{it.q}{it.w > 1 && <em>counts {it.w}x</em>}</small><b>{it.a}</b></span>
+                  <span className="dbr-bar" aria-label={`${Math.round(it.v)} of 100`}><i style={{ width: `${it.v}%` }} /></span>
+                </li>
+              ))}
+            </ul>
+          )}
           {x.dist && (
             <div className="exp-dist">
               {x.dist.slice(0, 5).map(([o, c]) => (
@@ -111,24 +121,10 @@ function Explorer({ items, locked, saidLabel = "You said" }: { items: ExItem[]; 
               ))}
             </div>
           )}
-          <p className="exp-why">How it&apos;s scored: {x.why}</p>
+          {x.why && <p className="exp-why">How it&apos;s scored: {x.why}</p>}
         </div>
       </div>
     </div>
-  );
-}
-
-function Plan({ steps }: { steps: { title: string; body: string }[] }) {
-  return (
-    <ol className="db-steps">
-      {steps.map((x, i) => (
-        <li key={x.title}>
-          <span className="dbp-n">0{i + 1}</span>
-          <b>{x.title}</b>
-          <p>{x.body}</p>
-        </li>
-      ))}
-    </ol>
   );
 }
 
@@ -136,104 +132,101 @@ function Plan({ steps }: { steps: { title: string; body: string }[] }) {
 export function SelfDashboard({ answers, locked, onUnlock }: { answers: Answers; locked?: boolean; onUnlock?: () => void }) {
   const sig = selfSignals(answers);
   const m = scoreMath(sig);
-  const want = s(answers, "s1");
-  const expect = s(answers, "s2");
-  const fear = s(answers, "s7");
-  const match = want && expect ? overlap(want, expect) : null;
-  const low = m.sorted.filter((x) => x.v < m.score).slice(0, 2);
+  const w = m.weakest;
 
   return (
     <div className="db">
       {/* Hero */}
       <div className="db-hero">
         <div className="dbh-score">
-          <p className="kicker-sm">How I see my reputation</p>
+          <p className="kicker-sm">My reputation, by my own answers</p>
           <div className="dbh-big">
             <Ring v={m.score} size={150} stroke={13} label={<><b>{m.score}</b><small>/100</small></>} />
             <div>
+              <span className="band-tag">Band {m.bandNo} of {BANDS.length}</span>
               <p className="dbh-band">{m.band.name}</p>
-              <p className="dbh-line">{m.band.line}</p>
             </div>
           </div>
+          <p className="dbh-line wide">{m.band.line}</p>
           <BandScale v={m.score} />
         </div>
 
         <div className="dbh-why">
-          <p className="kicker-sm">What makes up your {m.score}</p>
-          <div className={"db-bars" + (locked ? " is-locked" : "")} style={{ ["--avg-n" as string]: m.score / 100 }}>
-            <span className="dbb-avg" aria-hidden><em>Your score {m.score}</em></span>
+          <p className="kicker-sm">What the {m.score} is made of</p>
+          <div className={"parts" + (locked ? " is-locked" : "")}>
             {sig.map((x) => (
-              <div key={x.key} className={"dbb-row" + (x.v < m.score ? " low" : "")}>
-                <span className="dbb-l">{x.label}</span>
-                <span className="dbb-track"><i style={{ width: `${locked ? 50 : x.v}%` }} /></span>
-                <b>{locked ? "??" : x.v}</b>
+              <div key={x.key} className={"part" + (!locked && x.key === w?.key ? " low" : "")}>
+                <div className="part-t"><span>{x.label}</span><b>{locked ? "??" : x.pts}<small>/{PART_MAX}</small></b></div>
+                <span className="part-bar"><i style={{ width: `${locked ? 50 : x.v}%` }} /></span>
+                {!locked && <p>{x.line}</p>}
               </div>
             ))}
           </div>
           {locked ? (
             <div className="db-lock">
               <span className="ico"><LockIcon /></span>
-              <span>See what&apos;s holding your score back and how to fix it.</span>
+              <span>See your four scores and the one thing to fix first.</span>
               <button className="btn" onClick={onUnlock}>Unlock free</button>
             </div>
-          ) : m.weakest && (
+          ) : w && (
             <p className="dbh-callout">
-              {low.length > 0 ? <><b>{low.map((x) => x.label).join(" and ")}</b> {low.length > 1 ? "pull" : "pulls"} your score down. </> : null}
-              Lift <b>{m.weakest.label}</b> to 70 and your score goes up by <mark>+{m.lift}</mark>.
+              {m.lift > 0
+                ? <>You lost the most on <b>{w.label}</b>. Lift it to {m.target} and your score goes up by <mark>+{m.lift}</mark>.</>
+                : <>All four scores are strong. <b>{w.label}</b> has the most room left.</>}
             </p>
           )}
         </div>
       </div>
 
-      <Section kicker="In depth" title={`Your ${sig.length} signals`} sub="Pick a signal to see what it means and what to do about it. Weakest first.">
+      <Section kicker="In depth" title="Your four scores" sub="Pick one to see the answers behind it and what to do. Weakest first.">
         <Explorer items={sig} locked={locked} />
         {locked && (
-          <div className="ex-unlock"><button className="btn" onClick={onUnlock}>Sign up free to see all {sig.length}</button></div>
+          <div className="ex-unlock"><button className="btn" onClick={onUnlock}>Sign up free to see all four</button></div>
         )}
       </Section>
 
-      {!locked && (
-        <>
-          <Section kicker="Your next 30 days" title="Start with these three">
-            <Plan steps={m.sorted.slice(0, 3).map((x) => ({ title: `${x.label}: ${x.head.toLowerCase()}`, body: x.fix }))} />
-          </Section>
-
-          <Section kicker="Positioning" title="What you want vs what you expect">
-            <div className="db-duo">
-              <div className="db-tile">
-                <div className="db-vs">
-                  <div><small>I want to be known for</small><p>{want ? `“${want}”` : "(not answered)"}</p></div>
-                  <div className="arrow" aria-hidden><Arrow /></div>
-                  <div><small>A colleague would say</small><p>{expect ? `“${expect}”` : "(not answered)"}</p></div>
-                </div>
-                {match !== null && (
-                  <p className={"db-match " + (match ? "ok" : "off")}>
-                    <b>{match ? "These line up." : "These don't match yet."}</b>{" "}
-                    {match ? "The answers from people will show if they really do." : "People can only repeat what you show them."}
-                  </p>
-                )}
-              </div>
-              {fear && (
-                <div className="db-tile tint db-fear">
-                  <small>Your quiet fear · only you see this</small>
-                  <p className="dbf-q">&ldquo;{fear}&rdquo;</p>
-                  <span>The answers from people will show if anyone actually thinks this.</span>
-                </div>
-              )}
-            </div>
-          </Section>
-        </>
-      )}
+      {!locked && <OwnWords answers={answers} />}
     </div>
+  );
+}
+
+// The three answers given in words, read back to the person.
+function OwnWords({ answers }: { answers: Answers }) {
+  const line = s(answers, "q6"), know = s(answers, "q8"), who = s(answers, "q8w");
+  const named = (v: string) => (v && v !== NONE ? v : "");
+  const helped = named(s(answers, "q9a")), knows = named(s(answers, "q9b"));
+  const claimed = who === Q8_OPTS[2] || who === Q8_OPTS[3];
+  return (
+    <Section kicker="In your words" title="What you already have">
+      <div className="own">
+        <div className="own-c lead">
+          <small>Me, without the title</small>
+          <p className="own-q">&ldquo;{line}&rdquo;</p>
+          <span>Try it as your LinkedIn headline. The people you ask will show if they&apos;d say the same.</span>
+        </div>
+        <div className="own-c">
+          <small>Worth paying for</small>
+          <p className="own-q">{know}</p>
+          <span className={"own-tag" + (claimed ? " ok" : "")}>Who knows: {who.charAt(0).toLowerCase() + who.slice(1)}</span>
+          <span>{claimed ? "People outside already know. Make it the first thing they say about you." : "An asset sitting unclaimed. Say it where strangers can hear it."}</span>
+        </div>
+        <div className="own-c">
+          <small>Quiet help · only you see this</small>
+          <p className="own-q">{helped || "No name yet"}</p>
+          <span className={"own-tag" + (helped && knows ? " ok" : "")}>{!helped ? "Nobody named" : knows ? `${knows} knows you did it` : "Nobody else knows"}</span>
+          <span>{!helped ? "Ask an old colleague what they remember you for." : knows ? `Ask ${knows} to write two lines about it.` : `Goodwill in one person, a reputation nowhere. Ask ${helped} if you can tell the story.`}</span>
+        </div>
+      </div>
+    </Section>
   );
 }
 
 /* ---------------- 2. Me vs them ---------------- */
 const PLAIN: Record<string, string> = {
-  clarity: "Do people agree on what I do?",
-  distinct: "Am I the first name they think of?",
-  visibility: "Do they know what I'm good at?",
-  trust: "Would they recommend me?",
+  find: "Can people find my work?",
+  reach: "Can people explain what I do?",
+  contrib: "Do people credit me for helping?",
+  standing: "Would people call me?",
 };
 const KIND = {
   blind: { tag: "Blind spot", line: "I rate myself higher than people do. They don't see this yet." },
@@ -245,14 +238,10 @@ export function CompareDashboard({ answers, R, name }: { answers: Answers; R: Re
   const sig = selfSignals(answers);
   const pr = pairs(sig, R);
   const ts = theirSignals(R, name);
-  const todo = priorities(R, sig, name);
   const t = TYPES[R.type];
   const acc = 100 - Math.abs(R.you - R.people);
-  const want = s(answers, "s1");
-  const expect = s(answers, "s2");
-  const hitWant = want ? R.wordCounts.some(([w]) => overlap(want, w)) : false;
-  const hitExpect = expect ? R.wordCounts.some(([w]) => overlap(expect, w)) : false;
-  const roles = Object.entries(R.dist.r5).sort((x, y) => y[1] - x[1]);
+  const mine = ownWords(answers);
+  const hit = mine ? R.wordCounts.some(([w]) => overlap(mine, w)) : false;
   const maxW = Math.max(1, ...R.wordCounts.map((w) => w[1]));
   const blind = pr.filter((p) => p.kind === "blind");
   const hidden = pr.filter((p) => p.kind === "hidden");
@@ -304,12 +293,12 @@ export function CompareDashboard({ answers, R, name }: { answers: Answers; R: Re
                 <h4>{p.label}</h4>
                 <span className={"vs-tag " + p.kind}>{KIND[p.kind].tag}</span>
               </header>
-              <p className="vs-q">{PLAIN[p.key] ?? p.them}</p>
+              <p className="vs-q">{PLAIN[p.key]}</p>
               <div className="vs-chart" aria-label={`Me ${p.you}, people ${p.people}`}>
                 <div className="vs-col me"><span className="vs-plot"><span className="vs-bar" style={{ height: `${Math.max(3, p.you)}%` }}><b>{p.you}</b></span></span><small>Me</small></div>
                 <div className="vs-col them"><span className="vs-plot"><span className="vs-bar" style={{ height: `${Math.max(3, p.people)}%` }}><b>{p.people}</b></span></span><small>People</small></div>
                 <div className="vs-diff">
-                  <em>{p.d === 0 ? "Same" : `${Math.abs(p.d)} pts`}</em>
+                  <em>{p.d === 0 ? "Same" : `${Math.abs(p.d)} ${Math.abs(p.d) === 1 ? "pt" : "pts"}`}</em>
                   <span>{p.d > 0 ? "you rate higher" : p.d < 0 ? "they rate higher" : ""}</span>
                 </div>
               </div>
@@ -319,8 +308,8 @@ export function CompareDashboard({ answers, R, name }: { answers: Answers; R: Re
         </div>
       </Section>
 
-      <Section kicker="In depth" title="The four signals people gave you" sub="Pick a signal to see the answers behind it and what to do.">
-        <Explorer items={ts} saidLabel="They said" />
+      <Section kicker="In depth" title="The four scores, by what people said" sub="Pick one to see their answers and what to do.">
+        <Explorer items={ts} />
       </Section>
 
       <Section kicker="In their words" title={`What people say ${name} is known for`}>
@@ -332,17 +321,12 @@ export function CompareDashboard({ answers, R, name }: { answers: Answers; R: Re
               ))}
             </div>
             <div className="db-checks">
-              <p className={hitWant ? "ok" : "off"}><b>{hitWant ? "✓" : "✕"}</b><span><small>What I want to own</small>&ldquo;{want || "not answered"}&rdquo;</span></p>
-              <p className={hitExpect ? "ok" : "off"}><b>{hitExpect ? "✓" : "✕"}</b><span><small>What I expected</small>&ldquo;{expect || "not answered"}&rdquo;</span></p>
+              <p className={hit ? "ok" : "off"}><b>{hit ? "✓" : "✕"}</b><span><small>{hit ? "Matches how I describe myself" : "Nobody said what I say about myself"}</small>&ldquo;{mine || "not answered"}&rdquo;</span></p>
             </div>
           </div>
           <div className="db-tile tint">
-            <small className="db-mini">How they see my role</small>
-            <div className="db-roles">
-              {roles.map(([r, c]) => (
-                <div key={r}><span>{r}</span><span className="dbr-bar"><i style={{ width: `${(c / R.n) * 100}%` }} /></span><b>{c}</b></div>
-              ))}
-            </div>
+            <small className="db-mini">How much they agree</small>
+            <p className="db-agree"><b>{R.clarity}%</b><span>{R.nTop} of {R.nTotal} people used the same word{R.nTop > 1 ? `: "${R.word}"` : ""}.</span></p>
             {R.could.length > 0 && (
               <>
                 <small className="db-mini" style={{ marginTop: 28 }}>What I could own, but don&apos;t yet</small>
@@ -353,9 +337,6 @@ export function CompareDashboard({ answers, R, name }: { answers: Answers; R: Re
         </div>
       </Section>
 
-      <Section kicker="Start here" title="Your three priorities">
-        <Plan steps={todo} />
-      </Section>
     </div>
   );
 }

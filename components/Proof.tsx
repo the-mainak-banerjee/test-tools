@@ -26,7 +26,7 @@ export function proofText(kind: ProofKind, s: Social): React.ReactNode {
     case "rep-start":
       return <>{rep.count ? <>{n(rep.count)} professionals have taken it. </> : null}The average reputation score is <b>{rep.avgScore}/100</b>. Where do you land?</>;
     case "rep-rater-intro":
-      return rep.raters ? <>{n(rep.raters)} people have rated someone they work with. Anonymous, 30 seconds.</> : null;
+      return rep.raters ? <>{n(rep.raters)} people have rated someone they work with. Anonymous, one minute.</> : null;
     case "rep-rater-done":
       return <>{rep.count ? <>{n(rep.count)} professionals already know their score. </> : null}The average is <b>{rep.avgScore}/100</b>. Check yours.</>;
     case "rep-public":
@@ -53,7 +53,7 @@ export function Proof({ kind, style }: { kind: ProofKind; style?: React.CSSPrope
 export function SelfProof({ score }: { score: number }) {
   const s = useSocial();
   if (!s) return null;
-  return <p className="proof" style={{ marginTop: 12 }}><PeopleIcon /><span>The average professional rates themselves <b>{s.rep.avgSelf}/100</b>. You said <b>{score}</b>.</span></p>;
+  return <p className="proof" style={{ marginTop: 12 }}><PeopleIcon /><span>The average professional scores <b>{s.rep.avgSelf}/100</b> from their own answers. You scored <b>{score}</b>.</span></p>;
 }
 
 function PeopleIcon() {

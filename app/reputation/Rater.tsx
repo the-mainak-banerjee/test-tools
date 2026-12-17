@@ -1,6 +1,6 @@
 "use client";
 import { Proof } from "@/components/Proof";
-import { CohortLine } from "./CohortCard";
+import { MarathonLine } from "./MarathonPromo";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -48,7 +48,7 @@ export default function Rater({ code, preview }: { code?: string; preview?: bool
   if (phase === "intro") {
     return (
       <section className="hero narrow">
-        <p className="eyebrow">{preview ? "Preview: what your raters see" : `${REP.name} · anonymous · 30 seconds`}</p>
+        <p className="eyebrow">{preview ? "Preview: what your raters see" : `${REP.name} · anonymous · 1 minute`}</p>
         <h1 className="h1">{Who} asked how their reputation comes across. <span className="accent">What would you say?</span></h1>
         <p className="lede">Six quick questions. Your name is not shown to {who}. Be honest: it helps them more than being kind.</p>
         <button className="btn" style={{ marginTop: 28 }} onClick={() => setPhase("quiz")}>Start →</button>
@@ -88,7 +88,7 @@ export default function Rater({ code, preview }: { code?: string; preview?: bool
         <Link className="btn" href="/reputation">Take the test yourself ({REP.minutes} min) →</Link>
       </div>
       <Proof kind="rep-rater-done" />
-      <CohortLine />
+      <MarathonLine />
     </section>
   );
 }
