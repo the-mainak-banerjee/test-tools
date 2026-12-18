@@ -44,14 +44,10 @@ export function Weeks({ posting, name }: { posting: string; name: string }) {
   );
 }
 
-/* 3. Favourite vs best: icons for "I loved" and "They loved". */
+/* 3. Proudest post: a heart for "I loved it". */
 export function HeartIcon() {
   return <svg className="v-ico" viewBox="0 0 24 24" aria-hidden><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor" /></svg>;
 }
-export function ChartIcon() {
-  return <svg className="v-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 18l5-6 4 3 7-9" /><path d="M15 6h5v5" /></svg>;
-}
-
 /* 4. Persona: one emblem per persona, plus a rarity bar. */
 const P: Record<string, React.ReactNode> = {
   starter: <><path d="M12 3c3 2 5 6 5 10l-5 4-5-4c0-4 2-8 5-10z" /><circle cx="12" cy="10" r="1.8" /><path d="M8 17l-2 4M16 17l2 4" /></>,
@@ -74,24 +70,6 @@ export function Emblem({ id }: { id: string }) {
 }
 export function Rarity({ pct }: { pct: number }) {
   return <div className="v-rarity" aria-hidden><i style={{ width: `${Math.max(3, Math.min(100, pct))}%` }} /></div>;
-}
-
-/* 5. The person who mattered: two people joined by a line. */
-export function Link2({ me, them }: { me: string; them: string }) {
-  const ini = (x: string) => (x.trim()[0] || "?").toUpperCase();
-  return (
-    <div className="v-link" aria-hidden>
-      <span>{ini(me)}</span><i /><span className="them">{ini(them)}</span>
-    </div>
-  );
-}
-
-/* 6. Lesson: a big quote mark and January to December. */
-export function QuoteMark() {
-  return <span className="v-quote" aria-hidden>&ldquo;</span>;
-}
-export function JanDec() {
-  return <div className="v-jandec" aria-hidden><span>Jan</span><i /><span>Dec</span></div>;
 }
 
 /* 7. Pledge: a 2027 stamp. */

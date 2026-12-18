@@ -78,41 +78,33 @@ export const BENEFITS = [
   "Nothing yet, but I'm closer",
 ];
 const NOTHING_YET = BENEFITS[BENEFITS.length - 1];
+// The 2027 pledge. Each one finishes "In 2027, I will...".
+export const PLEDGES = [
+  "Post every week",
+  "Stick to one topic",
+  "Comment on others' posts more",
+  "Turn comments into conversations",
+  "Show more of my real work",
+  OTHER,
+];
 
+// Choice and text take turns, so nobody faces a run of writing.
 export const SELF_Q: Question[] = [
   { k: "posting", type: "choice", q: "How often do you post on LinkedIn?", sub: "On a normal week, honestly.", opts: POSTING },
+  { k: "love", type: "choice", q: "What do you think your audience loves most about your posts?", sub: "Your best guess. Your friends will answer this too.", opts: LOVE, other: "What do they love most?" },
+  { k: "word", type: "text", q: "Your 2026 on LinkedIn in one word", sub: "The first word that comes to mind.", ph: "Brave", max: 24 },
+  { k: "relationships", type: "choice", q: "How many real relationships did LinkedIn bring you this year?", sub: "Not followers. People who now talk to you directly: in the comments, in DMs, or off LinkedIn on calls, coffees and WhatsApp.", opts: RELATIONSHIPS },
+  { k: "benefits", type: "multi", q: "What professional benefits did LinkedIn bring you this year?", sub: "Pick all that apply.", opts: BENEFITS },
+  { k: "knownFor", type: "text", q: "What do you want to be known for on LinkedIn?", sub: "In one line.", ph: "The person who...", max: 90 },
+  { k: "change", type: "choice", q: "In 2027, I will...", sub: "The one thing you'll change. This becomes your 2027 pledge.", opts: PLEDGES, other: "In 2027, I will..." },
   {
     k: "fav", type: "fields", q: "The post you're proudest of this year",
-    sub: "Your favourite. Not the one that did best, the one you loved writing.",
+    sub: "Optional. Not the one that did best, the one you loved writing.", optional: true,
     fields: [
-      { k: "fav", label: "What was it about?", ph: "The one where I...", max: 120 },
+      { k: "fav", label: "What was it about?", ph: "The one where I...", optional: true, max: 120 },
       { k: "fav_url", label: "Link (optional)", ph: "https://www.linkedin.com/posts/...", optional: true },
     ],
   },
-  {
-    k: "best", type: "fields", q: "The post that did best",
-    sub: "Most reach, reactions or comments.",
-    sameAs: { key: "fav", label: "Same as my favourite post" },
-    fields: [
-      { k: "best", label: "What was it about?", ph: "The one about...", max: 120 },
-      { k: "best_url", label: "Link (optional)", ph: "https://www.linkedin.com/posts/...", optional: true },
-    ],
-  },
-  { k: "love", type: "choice", q: "What do you think your audience loves most about your posts?", sub: "Your best guess. Your friends will answer this too.", opts: LOVE, other: "What do they love most?" },
-  { k: "relationships", type: "choice", q: "How many real relationships did LinkedIn bring you this year?", sub: "Not followers. People who now talk to you directly: in the comments, in DMs, or off LinkedIn on calls, coffees and WhatsApp.", opts: RELATIONSHIPS },
-  {
-    k: "person", type: "fields", q: "The one person you met through LinkedIn who mattered most",
-    sub: "Optional. First name is enough.", optional: true,
-    fields: [
-      { k: "person", label: "First name", ph: "Priya", optional: true, max: 30 },
-      { k: "person_why", label: "Why they mattered", ph: "She introduced me to...", optional: true, max: 140 },
-    ],
-  },
-  { k: "benefits", type: "multi", q: "What professional benefits did LinkedIn bring you this year?", sub: "Pick all that apply.", opts: BENEFITS },
-  { k: "lesson", type: "text", q: "Your biggest LinkedIn lesson this year", sub: "The thing you'd tell yourself in January.", ph: "I learned that...", max: 160 },
-  { k: "knownFor", type: "text", q: "What do you want to be known for on LinkedIn?", sub: "In one line.", ph: "The person who...", max: 90 },
-  { k: "change", type: "text", q: "The one thing you'll change about your LinkedIn strategy in 2027", sub: "This becomes your 2027 pledge.", ph: "In 2027 I will...", max: 140 },
-  { k: "word", type: "text", q: "Your 2026 on LinkedIn in one word", sub: "The first word that comes to mind.", ph: "Brave", max: 24 },
   {
     k: "identity", type: "fields", q: "Last one: who's looking back?",
     sub: "So your friends know whose year they're answering about.",
@@ -136,7 +128,6 @@ const REACT: Record<string, (a: Answers) => string | null> = {
     [POSTING[3]]: "A busy year. You showed up more than most of your feed.",
     [POSTING[4]]: "A creator's year. That takes real discipline.",
   } as Record<string, string>)[a.posting as string] || null,
-  best: (a) => (a.best === "__same__" ? "Your favourite was also your best. That's what finding your voice looks like." : null),
   love: (a) => ({
     [LOVE[0]]: "Stories are what people remember and retell. Let's see if your friends agree.",
     [LOVE[1]]: "Useful posts get saved and sent on. Let's see if your friends agree.",
@@ -153,7 +144,6 @@ const REACT: Record<string, (a: Answers) => string | null> = {
     [RELATIONSHIPS[3]]: "That's a community. LinkedIn worked for you this year.",
     [RELATIONSHIPS[4]]: "You're a connector. People clearly want to know you.",
   } as Record<string, string>)[a.relationships as string] || null,
-  person: (a) => (typed(a, "person", 2) ? `Have you told ${typed(a, "person", 2)} they mattered this much?` : null),
   benefits: (a) => {
     const b = Array.isArray(a.benefits) ? (a.benefits as string[]) : [];
     const wins = b.filter((x) => x !== NOTHING_YET).length;
@@ -166,12 +156,10 @@ SELF_Q.forEach((q) => { q.react = REACT[q.k]; });
 
 export function friendQ(name: string): Question[] {
   return [
+    { k: "f_seen", type: "choice", q: `How often do you see ${name}'s posts?`, opts: ["All the time", "Sometimes", "Rarely"] },
     { k: "f_how", type: "choice", q: `How do you know ${name}?`, opts: ["Their posts show up in my feed", "I found them through a comment", "Someone shared their post with me", "We work together", "We're friends offline"] },
     { k: "f_known", type: "text", q: `What is ${name} known for on LinkedIn?`, sub: "A word or a short phrase.", ph: "Known for...", max: 60 },
     { k: "f_love", type: "choice", q: `What do you love most about ${name}'s posts?`, opts: LOVE, other: "What do you love most?" },
-    { k: "f_post", type: "text", q: `One post of ${name}'s you still remember`, sub: "A few words is enough. Optional.", ph: "The one about...", optional: true, max: 100 },
-    { k: "f_seen", type: "choice", q: `How often do you see ${name}'s posts?`, opts: ["All the time", "Sometimes", "Rarely"] },
-    { k: "f_more", type: "text", q: `What should ${name} post more of in 2027?`, ph: "More of...", max: 80 },
     { k: "f_word", type: "text", q: `${name}'s 2026 on LinkedIn in one word`, ph: "Bold", max: 24 },
   ];
 }
@@ -213,10 +201,6 @@ export function choiceLabel(a: Answers, k: string) {
   return v === OTHER ? s(a, `${k}_other`) || OTHER : v;
 }
 
-export function samePost(a: Answers) {
-  return s(a, "best") === "__same__" || (!!s(a, "fav") && s(a, "fav").toLowerCase() === s(a, "best").toLowerCase());
-}
-
 // ---------- 3 moves for 2027 ----------
 export function movesFor(a: Answers): { title: string; body: string }[] {
   const out: { title: string; body: string }[] = [];
@@ -226,8 +210,7 @@ export function movesFor(a: Answers): { title: string; body: string }[] {
 
   if (known) out.push({ title: "I'll say it until people repeat it", body: `You want to be known for "${known}". Put it in your headline, your About section and in one of every three posts until people say it back to you.` });
 
-  if (!samePost(a) && s(a, "best")) out.push({ title: "I'll turn my favourite into my format", body: `Your audience rewarded "${s(a, "best")}". Your heart picked "${s(a, "fav")}". Find where the two overlap and turn it into a series.` });
-  else if (posting === POSTING[0] || posting === POSTING[1]) out.push({ title: "I'll own one day of the week", body: "One post on the same day every week beats bursts of five. Pick the day today and protect it like a meeting." });
+  if (posting === POSTING[0] || posting === POSTING[1]) out.push({ title: "I'll own one day of the week", body: "One post on the same day every week beats bursts of five. Pick the day today and protect it like a meeting." });
   else out.push({ title: "I'll keep the rhythm and go deeper", body: "You already show up. Take your best-performing idea and turn it into a three-part series people wait for." });
 
   if (rel === RELATIONSHIPS[0] || rel === RELATIONSHIPS[1]) out.push({ title: "I'll turn readers into relationships", body: "Send three DMs a week to people who comment on your posts. Relationships, not reach, bring opportunities." });
@@ -248,8 +231,6 @@ export type Mirror = {
   loveTally: { opt: string; n: number }[];
   known: { text: string; who: string }[];
   words: { text: string; who: string }[];
-  posts: { text: string; who: string }[];
-  more: { text: string; who: string }[];
   seenOften: number; // % who see posts "All the time"
   match: { score: number; label: string; love: number; known: number; word: number }; // parts are % of friends who matched me; how well your view of yourself matches your friends'
 };
@@ -297,8 +278,6 @@ export function mirrorFor(self: Answers, responses: FriendResponse[]): Mirror {
     loveTally,
     known: pick("f_known"),
     words: pick("f_word"),
-    posts: pick("f_post"),
-    more: pick("f_more"),
     seenOften: responses.length ? Math.round((100 * often) / responses.length) : 0,
     match: matchFor(self, responses),
   };

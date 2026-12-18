@@ -56,7 +56,7 @@ export default function MyYearStart() {
       <p className="eyebrow">{TOOL.name} · 2026</p>
       <h1 className="h1">Your 2026 on LinkedIn. <span className="accent">Does your audience remember it the way you do?</span></h1>
       <p className="lede">
-        Look back at your 2026 on LinkedIn in {TOOL.minutes} minutes: the post you loved, the people you met, what it brought you.
+        Look back at your 2026 on LinkedIn in {TOOL.minutes} minutes: how often you showed up, the people you met, what it brought you.
         Then send it to your friends and find out if they saw the same year.
       </p>
       <div className="btn-row" style={{ marginTop: 28 }}>
@@ -72,7 +72,7 @@ export default function MyYearStart() {
         </button>
       )}
       <div className="how" style={{ marginTop: 40 }}>
-        <div><b>11</b>quick questions about your year</div>
+        <div><b>{SELF_Q.length - 1}</b>quick questions about your year</div>
         <div><b>60s</b>for each friend to answer about you</div>
         <div><b>1</b>2027 pledge, in your own words</div>
       </div>

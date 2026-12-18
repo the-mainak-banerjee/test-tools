@@ -44,7 +44,7 @@ export default function Friend({ code }: { code: string }) {
       <section className="hero narrow">
         <p className="eyebrow">{TOOL.name} · 60 seconds</p>
         <h1 className="h1">{name} is looking back at their 2026 on LinkedIn. <span className="accent">What did you see?</span></h1>
-        <p className="lede">Seven quick questions about {name}&apos;s year, from your side. Be honest: it helps them more than being kind. You choose at the end whether {name} sees your name.</p>
+        <p className="lede">Five quick questions about {name}&apos;s year, from your side. Be honest: it helps them more than being kind. You choose at the end whether {name} sees your name.</p>
         <button className="btn" style={{ marginTop: 28 }} onClick={() => setPhase("quiz")}>Start →</button>
         <Proof kind="my-friend-intro" />
       </section>

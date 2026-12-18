@@ -1,11 +1,11 @@
 "use client";
 import { Proof } from "@/components/Proof";
-import { ChartIcon, Emblem, HeartIcon, JanDec, Link2, Months, QuoteMark, Rarity, Stamp, Weeks, YearBack } from "./Visuals";
+import { Emblem, HeartIcon, Months, Rarity, Stamp, Weeks, YearBack } from "./Visuals";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { toPng } from "html-to-image";
 import type { Answers } from "@/lib/db";
-import { MARATHON, PERSONAS, TOOL, choiceLabel, firstName, friendQ, movesFor, samePost, type Mirror } from "@/lib/myYear";
+import { MARATHON, PERSONAS, TOOL, choiceLabel, firstName, friendQ, movesFor, type Mirror } from "@/lib/myYear";
 import { getOwned, getSession, setSession } from "@/lib/local";
 import { PostTemplates, templatesFor } from "./PostTemplates";
 
@@ -23,7 +23,7 @@ const fit = (text: string, room: number, max: number, min = 4) => {
   const longest = Math.max(1, ...text.split(/\s+/).map((w) => w.length));
   return { fontSize: `${Math.max(min, Math.min(max, room / longest))}cqi` };
 };
-const pledgeText = (a: Answers) => s(a, "change").replace(/^in 2027,? i will /i, "");
+const pledgeText = (a: Answers) => { const v = choiceLabel(a, "change").replace(/^in 2027,? i will /i, ""); return v.charAt(0).toLowerCase() + v.slice(1); };
 
 export default function Result({ id }: { id: string }) {
   const [posted, setPosted] = useState(false);
@@ -107,7 +107,7 @@ export default function Result({ id }: { id: string }) {
         <p className="lede">
           {data.signedUp
             ? <>This year you were <b>{persona.name}</b>. Here is your whole year, card by card. Download any card to post it.</>
-            : <>Here&apos;s how your year begins. Sign up free to open the rest: your persona, your lesson, your 2027 pledge and your moves for next year.</>}
+            : <>Here&apos;s how your year begins. Sign up free to open the rest: your persona, your 2027 pledge and your moves for next year.</>}
         </p>
         </div>
         <Checklist answered={shared || data.responses > 0} posted={posted} />
@@ -204,7 +204,6 @@ function YearCards({ data, onUnlock }: { data: Data; onUnlock: () => void }) {
   const name = firstName(a);
   const persona = PERSONAS[data.persona] || PERSONAS.storyteller;
   const benefits = Array.isArray(a.benefits) ? (a.benefits as string[]) : [];
-  const same = samePost(a);
   const locked = !data.signedUp;
   const { same: sameN, total } = data.rarity;
   const rarity = total >= 10
@@ -241,16 +240,15 @@ function YearCards({ data, onUnlock }: { data: Data; onUnlock: () => void }) {
         </div><Sig />
       </PostCard>
 
-      <PostCard tone="paper" file={f("favourite-vs-best")}>
-        <p className="kicker">Favourite vs best</p>
-        <div className="grow">
-          <p className="mid">{same ? "My heart and my audience agreed." : "My heart and my audience disagreed."}</p>
-          <div className="vs">
-            <div className="hl"><small className="v-tag"><HeartIcon />{same && <ChartIcon />}{same ? "I loved it, and so did they" : "I loved"}</small><p>&ldquo;{s(a, "fav")}&rdquo;</p></div>
-            {!same && <div><small className="v-tag"><ChartIcon />They loved</small><p>&ldquo;{s(a, "best")}&rdquo;</p></div>}
-          </div>
-        </div><Sig />
-      </PostCard>
+      {s(a, "fav") && (
+        <PostCard tone="paper" file={f("proudest")}>
+          <p className="kicker">The post I&apos;m proudest of</p>
+          <div className="grow">
+            <p className="mid">Not the one that did best. The one I loved writing.</p>
+            <div className="vs"><div className="hl"><small className="v-tag"><HeartIcon />I loved it</small><p>&ldquo;{s(a, "fav")}&rdquo;</p></div></div>
+          </div><Sig />
+        </PostCard>
+      )}
 
       <PostCard tone="yellow" locked={locked} onUnlock={onUnlock} file={f("persona")}>
         {locked ? <Placeholder kicker="My LinkedIn persona" big="The ??????" v={<Emblem id="original" />} /> : (<>
@@ -258,20 +256,7 @@ function YearCards({ data, onUnlock }: { data: Data; onUnlock: () => void }) {
           <div className="grow"><Emblem id={persona.id} /><p className="body">This year, I was</p><p className="big" style={fit(persona.name, 140, 10)}>{persona.name}</p><p className="body">{persona.line}</p>{rarityPct > 0 && <Rarity pct={rarityPct} />}</div><Sig /></>)}
       </PostCard>
 
-      {s(a, "person") && (
-        <PostCard tone="" locked={locked} onUnlock={onUnlock} file={f("person")}>
-          {locked ? <Placeholder kicker="The person who mattered" big="??????" /> : (<>
-            <p className="kicker">The person who mattered</p>
-            <div className="grow"><Link2 me={s(a, "name")} them={s(a, "person")} /><p className="body">Of everyone LinkedIn brought me this year, one stood out.</p><p className="big" style={fit(s(a, "person"), 140, 12)}>{s(a, "person")}</p>{s(a, "person_why") && <p className="body">&ldquo;{s(a, "person_why")}&rdquo;</p>}</div><Sig /></>)}
-        </PostCard>
-      )}
 
-      <PostCard tone="blue" locked={locked} onUnlock={onUnlock} file={f("lesson")}>
-        {locked ? <Placeholder kicker="The lesson" big="??????" /> : (<>
-          <p className="kicker">My biggest lesson</p>
-          <QuoteMark />
-          <div className="grow"><p className="body">If I could tell January-me one thing:</p><p className="mid">{s(a, "lesson")}</p><JanDec /></div><Sig /></>)}
-      </PostCard>
 
       <PostCard tone="yellow" locked={locked} onUnlock={onUnlock} file={f("pledge")}>
         {locked ? <Placeholder kicker="My 2027 pledge" big="In 2027, I will..." v={<Stamp />} /> : (<>
@@ -672,7 +657,7 @@ function SignupPanel({ id, token, inputRef, onDone }: { id: string; token: strin
       <p className="eyebrow" style={{ marginBottom: 8, color: "var(--clay)" }}>Free</p>
       <h3>Unlock the rest of your year</h3>
       <p className="muted" style={{ marginTop: 8 }}>
-        Your persona and how rare it is, your biggest lesson, your 2027 pledge, three moves for next year and every answer your friends give.
+        Your persona and how rare it is, your 2027 pledge, three moves for next year and every answer your friends give.
       </p>
       <label className="field" style={{ marginTop: 18 }}>
         <span style={{ color: "var(--night-muted)" }}>Email</span>

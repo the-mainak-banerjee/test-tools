@@ -22,44 +22,27 @@ export function templatesFor(a: Answers, m: Mirror | null, theirWord: string, li
   const benefitLine = benefits.length ? benefits.map((b) => `→ ${b}`).join("\n") : "→ [what LinkedIn brought you this year]";
 
   const posting = s(a, "posting") || "[how often]";
-  const fav = s(a, "fav") || "[my proudest post]";
-  const bestRaw = s(a, "best");
-  const same = !bestRaw || bestRaw === "__same__" || bestRaw === s(a, "fav");
-  const best = same ? fav : bestRaw;
-  const lesson = s(a, "lesson") || "[my biggest lesson]";
-  const change = s(a, "change") || "[one thing I'll change]";
+  const fav = s(a, "fav");
+  const changeRaw = choiceLabel(a, "change");
+  const change = changeRaw ? changeRaw.charAt(0).toLowerCase() + changeRaw.slice(1) : "[one thing I'll change]";
   const knownFor = s(a, "knownFor") || "[what I want to be known for]";
-  const person = s(a, "person");
-  const personWhy = s(a, "person_why");
   const relShort = rel === "None yet" ? "None yet, but I'm closer" : rel;
 
   const mine: Tpl[] = [
     {
       group: "mine", name: "My 2026, wrapped",
       hint: "Your whole year in one post",
-      text: `My 2026 on LinkedIn, wrapped.\n\nMy word for the year: ${word}\nHow often I posted: ${posting.toLowerCase()}\nThe post I'm proudest of: ${fav}\n${same ? "" : `The post that did best: ${best}\n`}Real relationships it brought me: ${relShort}\n\nWhat it gave me:\n${benefitLine}\n\nMy biggest lesson: ${lesson}\n\nIn 2027: ${change}\n\nWhat was your word for this year?`,
+      text: `My 2026 on LinkedIn, wrapped.\n\nMy word for the year: ${word}\nHow often I posted: ${posting.toLowerCase()}\n${fav ? `The post I'm proudest of: ${fav}\n` : ""}Real relationships it brought me: ${relShort}\n\nWhat it gave me:\n${benefitLine}\n\nIn 2027, I will ${change}.\n\nWhat was your word for this year?`,
     },
-    {
-      group: "mine", name: "What I learned",
-      hint: "Your lesson, told simply",
-      text: `The biggest thing LinkedIn taught me in 2026:\n\n${lesson}.\n\nIf I could tell January-me one thing, it would be that.\n\nSo in 2027, I'm changing one thing: ${change.charAt(0).toLowerCase() + change.slice(1)}.\n\nWhat's the one lesson your year taught you?`,
-    },
-    ...(person ? [{
-      group: "mine" as const, name: "The person who mattered",
-      hint: "Thank one real person",
-      text: `The best thing LinkedIn gave me this year wasn't a number.\n\nIt was ${person}.\n\n${personWhy ? `${personWhy}.\n\n` : ""}We met because I kept posting when it felt like nobody was reading.\n\n${relLine}\n\nThank you, ${person}. Who's the one person LinkedIn brought you this year?`,
+    ...(fav ? [{
+      group: "mine" as const, name: "The post I'm proudest of",
+      hint: "Why one post mattered",
+      text: `The post I'm proudest of this year: ${fav}.\n\nNot the one that did best. The one I loved writing.\n\nMy word for 2026: ${word}.\n\nWhich post are you proudest of this year?`,
     }] : []),
-    {
-      group: "mine", name: same ? "The post I'm proudest of" : "Proudest vs best",
-      hint: same ? "Why one post mattered" : "The two aren't the same",
-      text: same
-        ? `The post I'm proudest of this year: ${fav}.\n\nIt also did the best. Turns out the posts I care about most are the ones people care about too.\n\nMy word for 2026: ${word}.\n\nWhich post are you proudest of this year?`
-        : `The post that did best for me this year: ${best}.\n\nThe post I'm proudest of: ${fav}.\n\nThey're not the same. And that taught me something about what I want to write in 2027.\n\nWhich post are you proudest of this year?`,
-    },
     {
       group: "mine", name: "My 2027 pledge",
       hint: "Say it in public, then do it",
-      text: `My word for 2026 was ${word}.\n\nIn 2027 I want to be known for: ${knownFor.charAt(0).toLowerCase() + knownFor.slice(1)}.\n\nThe one thing I'll change to get there: ${change.charAt(0).toLowerCase() + change.slice(1)}.\n\nWriting it here so you can hold me to it.`,
+      text: `My word for 2026 was ${word}.\n\nIn 2027 I want to be known for: ${knownFor.charAt(0).toLowerCase() + knownFor.slice(1)}.\n\nThe one thing I'll change to get there: I will ${change}.\n\nWriting it here so you can hold me to it.`,
     },
   ];
 
